@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Java en [Luks]OS</title>
+<style>
+html,body{margin:0;height:100%;background:#111;color:#eee;font:14px sans-serif}
+body{display:flex;flex-direction:column}
+#estado{padding:6px 10px;background:#222}
+#pantalla{flex:1;min-height:0}
+small{padding:3px 10px;color:#999}
+</style>
+</head>
+<body>
+<div id="estado">Cargando Java…</div>
+<div id="pantalla"></div>
+<small>Built with CheerpJ</small>
+<script>
+"use strict";
+const estado = document.getElementById("estado");
+let iniciado = false;
+addEventListener("message", async e => {
+  if (e.source !== parent || e.origin !== location.origin || !e.data?.jar || iniciado) return;
+  iniciado = true;
+  try {
+    await new Promise((ok, mal) => {
+      const s = document.createElement("script");
+      s.src = "https://cjrtnc.leaningtech.com/5.1/loader.js";
+      s.onload = ok;
+      s.onerror = () => mal(new Error("No se pudo descargar Java. Revisa tu internet."));
+      document.head.append(s);
+    });
+    estado.textContent = "Iniciando Java (la primera vez tarda más)…";
+    await cheerpjInit({ version: 17 });
+    cheerpjCreateDisplay(-1, -1, document.getElementById("pantalla"));
+    cheerpOSAddStringFile("/str/programa.jar", new Uint8Array(e.data.jar));
+    estado.textContent = "Ejecutando " + e.data.nombre;
+    const codigo = await cheerpjRunJar("/str/programa.jar");
+    estado.textContent = codigo ? "El programa terminó con error (código " + codigo + "). Puede que no sea compatible o que no tenga clase principal." : "El programa terminó.";
+  } catch (error) {
+    estado.textContent = "No se pudo ejecutar: " + (error.message || error);
+  }
+});
+parent.postMessage("java-listo", location.origin === "null" ? "*" : location.origin);
+</script>
+</body>
+</html>
