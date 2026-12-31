@@ -1626,7 +1626,46 @@ APPS.youtube = { name: "YouTube", icon: "▶️", w: 820, h: 540, init(body) {
 } };
 
 let sitios = store.get("sitios", []);
-const registrarSitio = s => { APPS[s.id] = appWeb(s.nombre, s.icono || "🌐", s.url); APPS[s.id].img = s.favicon; };
+/* draw.io y GeoGebra se integran con su método oficial */
+function marcoMotor(motor) {
+  const f = el("iframe", { allow: "fullscreen; clipboard-read; clipboard-write" });
+  f.style.cssText = "flex:1;width:100%;border:0;background:#fff";
+  if (motor === "geogebra") {
+    f.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;overflow:hidden;font-family:sans-serif"><div id="ggb">Cargando GeoGebra… (necesita internet)</div>
+<script src="https://www.geogebra.org/apps/deployggb.js"><\/script>
+<script>addEventListener("load", () => { if (!window.GGBApplet) return void (document.getElementById("ggb").textContent = "No se pudo cargar GeoGebra. Revisa tu internet.");
+new GGBApplet({ appName: "graphing", width: innerWidth, height: innerHeight, showToolBar: true, showAlgebraInput: true, showMenuBar: true, language: "es",
+appletOnLoad: api => addEventListener("resize", () => api.setSize(innerWidth, innerHeight)) }, true).inject("ggb"); });<\/script>`;
+    return f;
+  }
+  const ORIGEN = "https://embed.diagrams.net";
+  const oir = e => {
+    if (!f.isConnected) return removeEventListener("message", oir);
+    if (e.source !== f.contentWindow || e.origin !== ORIGEN) return;
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.event === "init") f.contentWindow.postMessage(JSON.stringify({ action: "load", autosave: 1, xml: store.get("drawio", "") }), ORIGEN);
+    if (m.event === "autosave" || m.event === "save") {
+      if (!store.set("drawio", m.xml)) aviso("No hay espacio para guardar el diagrama");
+      else if (m.event === "save") aviso("Diagrama guardado en [Luks]OS");
+    }
+  };
+  addEventListener("message", oir);
+  f.src = ORIGEN + "/?embed=1&proto=json&spin=1&noExitBtn=1&lang=es";
+  return f;
+}
+function appMotor(name, icon, motor) {
+  return { name, icon, w: 900, h: 580, init(body) { body.append(marcoMotor(motor)); } };
+}
+/* Páginas que no funcionan dentro de [Luks]OS: se abren en su propia ventana */
+function appVentana(name, icon, url) {
+  return { name, icon, w: 420, h: 250, init(body) {
+    const lanzar = () => window.open(url, "_blank", "noopener,popup,width=1100,height=750");
+    if (!restaurando) lanzar();
+    body.append(el("div", { className: "pad columna" }, el("p", { textContent: name + " se abre en su propia ventana, porque dentro de [Luks]OS no funciona." }), boton("↗ Abrir " + name, lanzar)));
+  } };
+}
+const registrarSitio = s => { const web = APPS_WEB.find(a => a.id === s.id); if (web) s.ventana = web.ventana; /* la tienda decide cómo se abre */
+  APPS[s.id] = web?.motor ? appMotor(s.nombre, s.icono || "🌐", web.motor) : (s.ventana ? appVentana : appWeb)(s.nombre, s.icono || "🌐", s.url); APPS[s.id].img = s.favicon; };
 function añadirSitio(urlInicial = "", nombreInicial = "") {
   let url = prompt("Dirección del sitio web:", urlInicial || "https://")?.trim();
   if (!url || url === "https://") return;
@@ -2007,8 +2046,8 @@ function copiaUI() {
   return el("div", { className: "fila" }, boton("⬇ Guardar copia", exportarCopia), boton("⬆ Restaurar copia", () => i.click()), i);
 }
 function instaladosUI() {
-  const lista = [...sitios.map(s => [s.nombre, "Sitio web", () => eliminarSitio(s.id)]), ...programas.map(p => [p.nombre, "Programa HTML", () => desinstalar(p.id)])];
-  const caja = el("div", { className: "columna" }, el("div", { className: "fila" }, boton("➕ Sitio web", () => añadirSitio()), boton("➕ Programa .html", instalarPrograma)));
+  const lista = [...sitios.map(s => [s.nombre, "Sitio web", () => eliminarSitio(s.id)]), ...programas.map(p => [p.nombre, "Programa " + (p.tipo || "html").toUpperCase(), () => desinstalar(p.id)])];
+  const caja = el("div", { className: "columna" }, el("div", { className: "fila" }, boton("➕ Sitio web", () => añadirSitio()), boton("➕ Programa (.html .js .jar .json)", instalarPrograma)));
   lista.forEach(([n, t, quitar]) => caja.append(el("div", { className: "fila" }, el("span", { textContent: `${n} · ${t}` }), boton("Quitar", e => { quitar(); e.target.parentElement.remove(); }))));
   return caja;
 }
@@ -2276,7 +2315,8 @@ APPS.explorar = { name: "Explorar", icon: "🧭", w: 720, h: 500, init(body, nod
 /* ========== PROGRAMAS .HTML DEL USUARIO ========== */
 let programas = store.get("programas", []);
 function registrarPrograma(p) {
-  APPS[p.id] = { name: p.nombre, img: p.favicon, icon: "🕹️", w: 800, h: 560, init(body) {
+  APPS[p.id] = { name: p.nombre, img: p.favicon, icon: { js: "🟨", jar: "☕", json: "🧾" }[p.tipo] || "🕹️", w: 800, h: 560, init(body) {
+    if (p.tipo === "jar") return ejecutarJar(p, body);
     const zona = el("div", { className: "body" }, "Cargando…");
     let url = null, vivo = true, marco = null, cargar = null;
     body.append(el("div", { className: "bar" }, boton("⟳ Reiniciar", () => cargar?.()), boton("⛶ Pantalla completa", () => marco?.requestFullscreen?.()), el("span", { className: "muted", textContent: p.confianza ? "Puede guardar datos" : "Aislado: no guarda datos" })), zona);
@@ -2296,22 +2336,89 @@ function registrarPrograma(p) {
     return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
   } };
 }
+const escaparHTML = t => t.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+/* Envuelve un .js en una página con consola */
+function paginaJS(codigo) {
+  return `<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;padding:10px;background:#111;color:#eee;font:14px monospace}#consola{white-space:pre-wrap}.error{color:#ff8080}</style><div id="consola"></div><script>
+(() => { const c = document.getElementById("consola");
+const poner = (args, clase) => { const d = document.createElement("div"); d.className = clase; d.textContent = args.map(a => { try { return typeof a === "object" ? JSON.stringify(a) : String(a); } catch { return String(a); } }).join(" "); c.append(d); };
+for (const m of ["log", "info", "warn", "error"]) console[m] = (...a) => poner(a, m);
+addEventListener("error", e => poner([e.message], "error"));
+addEventListener("unhandledrejection", e => poner([e.reason], "error")); })();
+<\/script><script>
+${codigo.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--")}
+<\/script>`;
+}
+async function guardarPrograma(p, blob) {
+  try { await bd("kv", "readwrite", t => t.put(blob, p.id)); } catch { return aviso("No hay espacio para guardar este programa"); }
+  programas.push(p); store.set("programas", programas); registrarPrograma(p);
+  escritorio.push(p.id); store.set("escritorio", escritorio);
+  pintarIconos(); pintarLanzador(); aviso(p.nombre + " instalado");
+}
+const confiar = () => confirm("¿Confías en este archivo?\n\nAceptar: podrá guardar partidas y datos, pero también podría leer y cambiar TODO lo guardado en [Luks]OS.\n\nCancelar: se ejecuta aislado y no podrá guardar.");
+async function instalarArchivo(f) {
+  const ext = f.name.split(".").pop().toLowerCase(), base = f.name.replace(/\.[^.]+$/, "");
+  if (!["html", "htm", "js", "jar", "json"].includes(ext)) return aviso("Solo se admiten .html, .js, .jar y .json");
+  let datos = null;
+  if (ext === "json") {
+    try { datos = JSON.parse(await f.text()); } catch { return aviso("Ese .json tiene errores y no se puede leer"); }
+  }
+  const nombre = prompt("Nombre del programa:", datos?.short_name || datos?.name || datos?.nombre || base)?.trim();
+  if (!nombre) return;
+  const p = { id: "prog_" + nuevoId(), nombre, confianza: false, favicon: "" };
+  const html = t => new Blob([t], { type: "text/html" });
+  if (ext === "jar") {
+    if (!confirm("Ejecuta solo archivos .jar en los que confíes. ¿Instalar " + nombre + "?")) return;
+    p.tipo = "jar";
+    return guardarPrograma(p, new Blob([f], { type: "application/java-archive" }));
+  }
+  if (ext === "json") {
+    p.tipo = "json";
+    /* 1) manifest.json de una app web: se instala como acceso */
+    const url = datos?.start_url || datos?.url;
+    if (typeof url === "string") {
+      if (!/^https?:\/\//i.test(url)) return aviso("Ese .json necesita una dirección completa (https://…) en start_url o url");
+      const icono = [datos.icons?.at?.(-1)?.src, datos.icono].find(x => typeof x === "string" && /^(https:|data:image\/)/i.test(x));
+      const s = { id: "sitio_" + nuevoId(), nombre, url, favicon: icono || faviconDeSitio(url) };
+      sitios.push(s); store.set("sitios", sitios); registrarSitio(s);
+      escritorio.push(s.id); store.set("escritorio", escritorio);
+      pintarIconos(); pintarLanzador(); return aviso(nombre + " instalado");
+    }
+    /* 2) programa escrito dentro del json; 3) cualquier otro json se muestra ordenado */
+    if (typeof datos?.html === "string" || typeof datos?.js === "string") {
+      p.confianza = confiar();
+      return guardarPrograma(p, html(typeof datos.html === "string" ? datos.html : paginaJS(datos.js)));
+    }
+    return guardarPrograma(p, html(`<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;padding:12px;background:#111;color:#eee"><pre style="white-space:pre-wrap">${escaparHTML(JSON.stringify(datos, null, 2))}</pre>`));
+  }
+  p.confianza = confiar();
+  if (ext === "js") { p.tipo = "js"; return guardarPrograma(p, html(paginaJS(await f.text()))); }
+  p.favicon = await iconoDeHTML(f);
+  return guardarPrograma(p, html(f));
+}
 function instalarPrograma() {
-  // el icono se busca dentro del propio archivo
-  const i = el("input", { type: "file", accept: ".html,.htm" });
-  i.onchange = async () => {
-    const f = i.files[0]; if (!f) return;
-    const nombre = prompt("Nombre del programa:", f.name.replace(/\.html?$/i, ""))?.trim();
-    if (!nombre) return;
-    const confianza = confirm("¿Confías en este archivo?\n\nAceptar: podrá guardar partidas y datos, pero también podría leer y cambiar TODO lo guardado en [Luks]OS.\n\nCancelar: se ejecuta aislado y no podrá guardar.");
-    const p = { id: "prog_" + nuevoId(), nombre, confianza };
-    try { await bd("kv", "readwrite", t => t.put(new Blob([f], { type: "text/html" }), p.id)); } catch { return aviso("No hay espacio para guardar este programa"); }
-    p.favicon = await iconoDeHTML(f);
-    programas.push(p); store.set("programas", programas); registrarPrograma(p);
-    escritorio.push(p.id); store.set("escritorio", escritorio);
-    pintarIconos(); pintarLanzador(); aviso(nombre + " instalado");
-  };
+  const i = el("input", { type: "file", accept: ".html,.htm,.js,.jar,.json" });
+  i.onchange = () => i.files[0] && instalarArchivo(i.files[0]);
   i.click();
+}
+/* Java funciona con CheerpJ dentro de java.html (solo al abrir el sistema desde la web) */
+function ejecutarJar(p, body) {
+  if (!/^https?:$/.test(location.protocol)) {
+    body.append(el("div", { className: "pad" }, "Los programas .jar solo funcionan al abrir [Luks]OS desde tu página web (GitHub Pages), no como archivo suelto."));
+    return;
+  }
+  const marco = el("iframe", { src: "java.html", allow: "fullscreen; gamepad; autoplay; clipboard-read; clipboard-write" });
+  marco.style.cssText = "flex:1;width:100%;border:0;background:#111";
+  const listo = async e => {
+    if (e.source !== marco.contentWindow || e.origin !== location.origin || e.data !== "java-listo") return;
+    const blob = await bd("kv", "readonly", t => t.get(p.id)).catch(() => null);
+    if (!blob) return aviso("No se encontró el archivo. Vuelve a instalarlo.");
+    const jar = await blob.arrayBuffer();
+    marco.contentWindow?.postMessage({ jar, nombre: p.nombre }, location.origin, [jar]);
+  };
+  addEventListener("message", listo);
+  body.append(el("div", { className: "bar" }, boton("⟳ Reiniciar", () => marco.src = "java.html"), boton("⛶ Pantalla completa", () => marco.requestFullscreen?.()), el("span", { className: "muted", textContent: "Si aparece un error 404, falta subir java.html junto a index.html" })), marco);
+  return () => removeEventListener("message", listo);
 }
 function desinstalar(id) {
   abiertas[id]?.cerrar();
@@ -2433,33 +2540,43 @@ Cat-Sort-Bubble-Puzzle/f0cffbf6-0de5-4bd8-a734-341d96298757|Cat Sort Bubble Puzz
 Catdoku-Brain-Puzzle/ad617bee-e46f-41b9-b872-82e232fe603a|Catdoku: Brain Puzzle|Puzle
 Daily-Words/ae2718c1-d226-43e0-a1cb-0a594b48690d|Daily Words|Palabras
 Word-Run/73ea769a-f6b2-4b8c-af55-bfdb1c98ca62|Word Run|Palabras`.split("\n").map(l => { const [ruta, nombre, cat] = l.split("|"); return { id: "sitio_h5_" + ruta.split("/")[1], nombre, cat, url: H5 + "Game/" + ruta }; });
-const ICONOS_CAT = { "Acción": "💥", "Puzle": "🧩", "Carreras": "🏍️", "Deportes": "⚽", "Cartas y mesa": "🃏", "Palabras": "🔤" };
+const APPS_WEB = [
+  ["spotify", "Spotify", "https://open.spotify.com/intl-es/?utm_source=pwa_install", false],
+  ["photopea", "Photopea (editor de fotos)", "https://www.photopea.com", false],
+  ["excalidraw", "Excalidraw (pizarra)", "https://excalidraw.com", true],
+  ["squoosh", "Squoosh (comprimir imágenes)", "https://squoosh.app", true],
+  ["geogebra", "GeoGebra (matemáticas)", "https://www.geogebra.org/calculator", false, "geogebra"],
+  ["drawio", "draw.io (diagramas)", "https://app.diagrams.net", false, "drawio"]
+].map(([id, nombre, url, ventana, motor]) => ({ id: "sitio_web_" + id, nombre, url, ventana, motor, cat: "Apps web" }));
+const ICONOS_CAT = { "Apps web": "🌐", "Acción": "💥", "Puzle": "🧩", "Carreras": "🏍️", "Deportes": "⚽", "Cartas y mesa": "🃏", "Palabras": "🔤" };
 function instalarJuego(j) {
   if (sitios.some(s => s.id === j.id)) return;
+  const web = j.cat === "Apps web", carpeta = web ? "🌐 Apps web" : "🎮 Juegos";
   const s = { id: j.id, nombre: j.nombre, url: j.url, icono: ICONOS_CAT[j.cat] || "🎮" };
+  if (web) { s.ventana = j.ventana; s.favicon = faviconDeSitio(j.url); }
   sitios.push(s); store.set("sitios", sitios); registrarSitio(s);
   escritorio.push(s.id); store.set("escritorio", escritorio);
-  let g = grupos.find(x => x.nombre === "🎮 Juegos");
-  if (!g) grupos.push(g = { nombre: "🎮 Juegos", apps: [] });
+  let g = grupos.find(x => x.nombre === carpeta);
+  if (!g) grupos.push(g = { nombre: carpeta, apps: [] });
   g.apps.push(s.id); store.set("grupos", grupos);
   pintarIconos(); pintarLanzador(); aviso(j.nombre + " instalado");
 }
 APPS.tienda = { name: "Tienda", icon: "🛍️", w: 760, h: 520, init(body) {
-  const q = el("input", { className: "buscador", placeholder: "🔍 Buscar juegos" });
+  const q = el("input", { className: "buscador", placeholder: "🔍 Buscar juegos y apps" });
   const cats = el("div", { className: "bar" }), zona = el("div", { className: "pad" });
   let cat = "Todos", jugando = null;
   function jugar(j) {
     jugando = j;
-    const marco = marcoWeb(j.url);
+    const marco = j.motor ? marcoMotor(j.motor) : marcoWeb(j.url);
     body.replaceChildren(el("div", { className: "bar" }, boton("← Tienda", inicio), el("b", { className: "grow", textContent: j.nombre }), boton("⛶", () => marco.requestFullscreen?.()), boton("↗ Pestaña real", () => abrirFuera(j.url))), marco);
   }
   function pintar() {
     const t = q.value.trim().toLowerCase();
     $$("button", cats).forEach(b => b.classList.toggle("on", b.textContent === cat));
-    zona.replaceChildren(el("div", { className: "vitrina" }, ...CATALOGO.filter(j => (cat === "Todos" || j.cat === cat) && j.nombre.toLowerCase().includes(t)).map(j => {
+    zona.replaceChildren(el("div", { className: "vitrina" }, ...[...APPS_WEB, ...CATALOGO].filter(j => (cat === "Todos" || j.cat === cat) && j.nombre.toLowerCase().includes(t)).map(j => {
       const tengo = sitios.some(s => s.id === j.id);
-      return el("div", { className: "card juego" }, el("b", { textContent: ICONOS_CAT[j.cat] }), el("strong", { textContent: j.nombre }), el("small", { textContent: j.cat }),
-        el("div", { className: "fila" }, boton("▶ Jugar", () => jugar(j)), boton(tengo ? "Desinstalar" : "Instalar", () => { tengo ? eliminarSitio(j.id) : instalarJuego(j); pintar(); })));
+      return el("div", { className: "card juego" }, el("b", {}, j.cat === "Apps web" ? el("img", { src: faviconDeSitio(j.url), className: "ic", alt: "", onerror: e => e.target.replaceWith("🌐") }) : ICONOS_CAT[j.cat]), el("strong", { textContent: j.nombre }), el("small", { textContent: j.cat }),
+        el("div", { className: "fila" }, boton(j.cat === "Apps web" ? "▶ Abrir" : "▶ Jugar", () => j.ventana ? abrirFuera(j.url) : jugar(j)), boton(tengo ? "Desinstalar" : "Instalar", () => { tengo ? eliminarSitio(j.id) : instalarJuego(j); pintar(); })));
     })), el("p", { className: "muted", textContent: "Juegos de html5games.com (Famobi). Se cargan desde su web, con sus anuncios." }),
       el("div", { className: "fila" }, boton("🌐 Ver todo html5games.com", () => jugar({ nombre: "html5games.com", url: H5 })),
         boton("➕ Instalar otro juego por enlace", () => añadirSitio(H5))));
@@ -2587,7 +2704,7 @@ function iniciar() {
     const x = e.clientX, y = e.clientY;
     menuCtx(x, y, [["🧩 Agregar gadgets…", () => galeriaGadgets(x, y)], ["🎨 Personalizar", () => abrir("ajustes", "personalizacion")], ["📤 Subir archivos aquí", () => { const i = el("input", { type: "file", multiple: true }); i.onchange = () => addFiles(i.files, true); i.click(); }],
       ["📄 Nuevo archivo de texto", () => { const n = prompt("Nombre del archivo:", "nuevo.txt")?.trim(); if (!n) return; if (!Object.hasOwn(fs, n)) fs[n] = ""; if (!textosInicio.includes(n)) alternarTexto(n); guardarFS(); abrir("notas", n); }],
-      ["📁 Subir carpeta aquí", () => elegirCarpeta(true)], ["🌐 Añadir sitio web…", () => añadirSitio()], ["🕹️ Instalar programa .html…", instalarPrograma], ["🖥 Nuevo escritorio", nuevaMesa],
+      ["📁 Subir carpeta aquí", () => elegirCarpeta(true)], ["🌐 Añadir sitio web…", () => añadirSitio()], ["🕹️ Instalar programa (.html .js .jar .json)…", instalarPrograma], ["🖥 Nuevo escritorio", nuevaMesa],
       ["↺ Restaurar iconos", () => { escritorio = visibles(); store.set("escritorio", escritorio); pintarIconos(); }]]);
   });
   const konami = "ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a";
