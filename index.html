@@ -139,7 +139,7 @@ img.ic{width:1em!important;height:1em!important;object-fit:contain!important;ver
 .virus-btns button:hover{background:#d5d5dd;color:#111}
 .virus-btns button.azul{background:#1a6fe0;color:#fff}
 .virus-btns button.azul:hover{background:#1559b5;color:#fff}
-#virusBoTray{border:0;background:none;padding:2px;display:none;line-height:0;flex:none}
+#virusBoTray{border:0;background:none;padding:2px;line-height:0;flex:none}
 #virusBoTray img.ic{width:30px!important;height:30px!important}
 #virusBoTray:hover{background:#ffffff25}
 .lista{list-style:none}
@@ -570,7 +570,7 @@ let virusBoActivo = false;
 const botonVirusBo = el("button", { id: "virusBoTray", title: "Alerta de virus", onclick: () => abrir("virus_bo") },
   el("img", { src: ICONO_VIRUS_BO, className: "ic", alt: "", draggable: false }));
 $("#estado").prepend(botonVirusBo);
-const pintarVirusBo = () => botonVirusBo.style.display = virusBoActivo ? "" : "none";
+const pintarVirusBo = () => botonVirusBo.style.display = virusBoActivo ? "block" : "none";
 pintarVirusBo();
 APPS.virus_bo = { name: "Alerta de virus", icon: "🛡️", img: ICONO_VIRUS_BO, w: 340, h: 300, oculta: true, sinLista: true, bandeja: true, init(body, nodo) {
   const desk = $("#desk");
