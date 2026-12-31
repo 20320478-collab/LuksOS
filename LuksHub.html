@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LuksHub</title>
+<style>
+:root {
+  --bg:#101522;
+  --panel:#192235;
+  --blue:#2563eb;
+  --light:#60a5fa;
+  --text:#f1f5ff;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+}
+header {
+  height:65px;
+  background:var(--panel);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 25px;
+  border-bottom:1px solid #29364d;
+}
+.logo {font-size:23px;font-weight:bold}
+.logo span {color:var(--light)}
+main {padding:28px}
+h1 {font-size:27px}
+.subtitle {color:#9baac4}
+.apps {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(170px,1fr));
+  gap:18px;
+  margin-top:25px;
+}
+.app {
+  background:var(--panel);
+  padding:22px;
+  border:1px solid #29364d;
+  border-radius:14px;
+  cursor:pointer;
+  transition:.2s;
+  min-height:145px;
+}
+.app:hover {
+  transform:translateY(-4px);
+  border-color:var(--light);
+  background:#202e49;
+}
+.app .emoji {font-size:35px}
+.app h3 {margin:13px 0 6px}
+.app p {font-size:13px;color:#aab8d0;margin:0}
+#desktop {
+  position:relative;
+  min-height:450px;
+}
+.window {
+  position:fixed;
+  top:100px;
+  left:calc(50% - 250px);
+  width:min(600px,90vw);
+  height:440px;
+  max-height:calc(100vh - 75px);
+  background:#182238;
+  border:1px solid #3b5277;
+  border-radius:12px;
+  box-shadow:0 15px 50px #0009;
+  overflow:hidden;
+  z-index:10;
+  display:flex;
+  flex-direction:column;
+}
+.titlebar {
+  height:43px;
+  flex-shrink:0;
+  background:#243653;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 12px;
+  cursor:move;
+}
+.controls {display:flex;gap:7px}
+.controls button {
+  border:0;
+  border-radius:5px;
+  background:#405575;
+  color:white;
+  width:27px;
+  height:25px;
+  padding:0;
+  cursor:pointer;
+}
+.controls button:last-child {background:#b83245}
+.content {
+  padding:17px;
+  overflow:auto;
+  flex:1;
+}
+button,.btn {
+  background:var(--blue);
+  color:white;
+  border:0;
+  padding:10px 15px;
+  border-radius:7px;
+  cursor:pointer;
+}
+button:hover {filter:brightness(1.2)}
+input,textarea,select {
+  background:#101a2b;
+  border:1px solid #405575;
+  border-radius:7px;
+  color:white;
+  padding:10px;
+  width:100%;
+  margin:7px 0;
+}
+textarea {min-height:230px;resize:vertical}
+canvas {
+  background:white;
+  max-width:100%;
+  border-radius:5px;
+}
+.muted {color:#9baac4;font-size:13px}
+.hidden {display:none!important}
+.titlebar {touch-action:none;user-select:none}
+#dock {position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;flex-wrap:wrap;padding:6px;z-index:100000;pointer-events:none}
+#dock button {pointer-events:auto}
+footer {
+  padding:18px 28px 60px;
+  color:#7789a8;
+  font-size:12px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Luks<span>Hub</span></div>
+  <div id="clock">LuksOS Suite</div>
+</header>
+
+<main>
+  <h1>Tu espacio de productividad</h1>
+  <p class="subtitle">Todas tus herramientas en un solo lugar.</p>
+
+  <div class="apps" id="apps"></div>
+
+  <h2>Aplicaciones abiertas</h2>
+  <div id="desktop"></div>
+</main>
+
+<div id="dock"></div>
+<footer>LuksHub · Una suite de productividad de Luks2153</footer>
+
+<script>
+"use strict";
+
+const applications = [
+ {id:"writer",name:"LuksWriter",icon:"📝",description:"Procesador de textos"},
+ {id:"sheets",name:"LuksSheets",icon:"📊",description:"Hojas de cálculo"},
+ {id:"slides",name:"LuksSlides",icon:"📽️",description:"Presentaciones"},
+ {id:"design",name:"LuksDesign",icon:"🎨",description:"Diseño gráfico"},
+ {id:"gpt",name:"LuksGPT",icon:"🤖",description:"Asistente inteligente"},
+ {id:"notes",name:"LuksNotes",icon:"📒",description:"Notas rápidas"},
+ {id:"pdf",name:"LuksPDF",icon:"📕",description:"Herramientas PDF"}
+];
+
+const appsContainer=document.getElementById("apps");
+const desktop=document.getElementById("desktop");
+let topZ=20;
+let windowCount=0;
+const openWindows={};
+const front=win=>win.style.zIndex=++topZ;
+
+applications.forEach(app=>{
+ const card=document.createElement("div");
+ card.className="app";
+ card.innerHTML=`
+  <div class="emoji">${app.icon}</div>
+  <h3>${app.name}</h3>
+  <p>${app.description}</p>`;
+ card.addEventListener("click",()=>openApp(app));
+ appsContainer.appendChild(card);
+});
+
+function openApp(app) {
+ if(openWindows[app.id]) return openWindows[app.id]();
+ const win=document.createElement("section");
+ win.className="window";
+ win.style.zIndex=++topZ;
+ const step=windowCount%5;
+ windowCount++;
+
+ const bar=document.createElement("div");
+ bar.className="titlebar";
+ bar.innerHTML=`
+  <strong>${app.icon} ${app.name}</strong>
+  <div class="controls">
+   <button class="min">−</button>
+   <button class="max">□</button>
+   <button class="close">×</button>
+  </div>`;
+
+ const content=document.createElement("div");
+ content.className="content";
+ win.append(bar,content);
+ desktop.appendChild(win);
+ const clamp=(v,min,max)=>Math.max(min,Math.min(v,Math.max(min,max)));
+ win.style.left=clamp(100+step*28,0,innerWidth-win.offsetWidth)+"px";
+ win.style.top=clamp(95+step*25,65,innerHeight-win.offsetHeight)+"px";
+
+ let restore=null;
+ openWindows[app.id]=()=>{
+   win.style.display="flex";
+   restore?.remove();
+   restore=null;
+   front(win);
+ };
+ win.addEventListener("pointerdown",()=>front(win));
+
+ let cleanup=null;
+ bar.querySelector(".close").onclick=()=>{
+   cleanup?.();
+   delete openWindows[app.id];
+   win.remove();
+ };
+ bar.querySelector(".min").onclick=()=>{
+   win.style.display="none";
+   restore=document.createElement("button");
+   restore.textContent="Abrir "+app.name;
+   restore.onclick=openWindows[app.id];
+   document.getElementById("dock").appendChild(restore);
+ };
+ let oldPosition=null;
+ bar.querySelector(".max").onclick=()=>{
+   if(oldPosition){
+     Object.assign(win.style,oldPosition);
+     oldPosition=null;
+     return;
+   }
+   const {top,left,width,height,maxHeight}=win.style;
+   oldPosition={top,left,width,height,maxHeight};
+   Object.assign(win.style,{
+     top:"70px",left:"5px",width:"calc(100vw - 10px)",
+     height:"calc(100vh - 80px)",maxHeight:"none"
+   });
+ };
+
+ let drag=null;
+ bar.addEventListener("pointerdown",e=>{
+   if(oldPosition||e.target.closest("button"))return;
+   drag={x:e.clientX-win.offsetLeft,y:e.clientY-win.offsetTop};
+   bar.setPointerCapture(e.pointerId);
+ });
+ bar.addEventListener("pointermove",e=>{
+   if(!drag)return;
+   win.style.left=clamp(e.clientX-drag.x,0,innerWidth-80)+"px";
+   win.style.top=clamp(e.clientY-drag.y,65,innerHeight-45)+"px";
+ });
+ bar.addEventListener("lostpointercapture",()=>drag=null);
+
+ try {
+   cleanup=renderApp(app.id,content);
+ } catch(error) {
+   content.textContent="No se pudo iniciar esta aplicación: "+error.message;
+   console.error(error);
+ }
+}
+
+function renderApp(id,root) {
+ if(id==="writer" || id==="sheets" || id==="slides"){
+   const name={writer:"LuksWriter",sheets:"LuksSheets",slides:"LuksSlides"}[id];
+   const tab={writer:0,sheets:1,slides:2}[id];
+   let system=null;
+   try { if(parent!==window && parent.abrirDesdeHub) system=parent; } catch {}
+   root.innerHTML=`<h2>Bienvenido a ${name}</h2>`;
+   const text=document.createElement("p");
+   text.textContent=system
+     ?"Se abre con la aplicación Oficina de LuksOS."
+     :"Esta aplicación funciona al abrir LuksHub dentro de LuksOS.";
+   root.appendChild(text);
+   if(system){
+     const button=document.createElement("button");
+     button.textContent="Abrir "+name;
+     button.onclick=()=>system.abrirDesdeHub(tab);
+     root.appendChild(button);
+   }
+ }
+
+ if(id==="notes"){
+   root.innerHTML=`
+    <h2>Mis notas</h2>
+    <textarea id="notesArea" placeholder="Escribe tus ideas aquí..."></textarea>
+    <button id="saveNotes">Guardar notas</button>
+    <p id="noteStatus" class="muted"></p>`;
+
+   const area=root.querySelector("#notesArea");
+   const status=root.querySelector("#noteStatus");
+   const KEY="luks_lukshub_notes";
+   try { area.value=localStorage.getItem(KEY)??localStorage.getItem("lukshub_notes")??""; }
+   catch { status.textContent="Este navegador no permite guardar las notas."; }
+   const save=()=>{
+     try {
+       localStorage.setItem(KEY,area.value);
+       status.textContent="Notas guardadas correctamente.";
+     } catch { status.textContent="No se pudieron guardar las notas."; }
+   };
+   area.oninput=save;
+   root.querySelector("#saveNotes").onclick=save;
+ }
+
+ if(id==="gpt"){
+   root.innerHTML=`
+    <h2>LuksGPT</h2>
+    <p class="muted">Interfaz de demostración local.</p>
+    <div id="chat" style="height:220px;overflow:auto;background:#101a2b;padding:10px;border-radius:8px">
+     <p>🤖 ¡Hola! Soy LuksGPT. ¿En qué puedo ayudarte?</p>
+    </div>
+    <input id="question" placeholder="Escribe un mensaje...">
+    <button id="send">Enviar</button>`;
+
+   const send=()=>{
+     const input=root.querySelector("#question");
+     const value=input.value.trim();
+     if(!value)return;
+     const chat=root.querySelector("#chat");
+     const message=document.createElement("p");
+     message.textContent="👤 "+value;
+     chat.appendChild(message);
+     const answer=document.createElement("p");
+     answer.textContent="🤖 Esta es una demostración sin conexión a un servicio de IA.";
+     chat.appendChild(answer);
+     input.value="";
+     chat.scrollTop=chat.scrollHeight;
+   };
+   root.querySelector("#send").onclick=send;
+   root.querySelector("#question").onkeydown=e=>{
+     if(e.key==="Enter")send();
+   };
+ }
+
+ if(id==="pdf"){
+   root.innerHTML=`
+    <h2>LuksPDF</h2>
+    <p>Selecciona un archivo PDF de tu dispositivo.</p>
+    <input type="file" id="pdfFile" accept="application/pdf">
+    <div id="pdfViewer"></div>`;
+   let currentURL=null;
+   root.querySelector("#pdfFile").onchange=e=>{
+     const file=e.target.files[0];
+     if(!file)return;
+     if(currentURL)URL.revokeObjectURL(currentURL);
+     currentURL=URL.createObjectURL(file);
+     root.querySelector("#pdfViewer").innerHTML="";
+     const frame=document.createElement("iframe");
+     frame.src=currentURL;
+     frame.style.width="100%";
+     frame.style.height="270px";
+     frame.style.border="0";
+     root.querySelector("#pdfViewer").appendChild(frame);
+   };
+   return ()=>{ if(currentURL)URL.revokeObjectURL(currentURL); };
+ }
+
+ if(id==="design"){
+   root.innerHTML=`
+    <h2>LuksDesign</h2>
+    <p class="muted">Lienzo de diseño sencillo.</p>
+    <input id="designText" placeholder="Escribe un título">
+    <button id="addText">Añadir texto</button>
+    <button id="clearCanvas">Limpiar</button>
+    <button id="downloadCanvas">Exportar PNG</button>
+    <br><br>
+    <canvas id="designCanvas" width="500" height="280"></canvas>`;
+
+   const canvas=root.querySelector("#designCanvas");
+   const ctx=canvas.getContext("2d");
+   let line=55;
+   function background(){
+     line=55;
+     ctx.fillStyle="#ffffff";
+     ctx.fillRect(0,0,500,280);
+   }
+   background();
+
+   root.querySelector("#addText").onclick=()=>{
+     const value=root.querySelector("#designText").value.trim();
+     if(!value)return;
+     ctx.fillStyle="#2563eb";
+     ctx.font="bold 28px Arial";
+     if(line>265){ alert("El lienzo está lleno. Usa Limpiar para empezar de nuevo."); return; }
+     ctx.fillText(value,20,line,460);
+     line+=45;
+   };
+   root.querySelector("#clearCanvas").onclick=background;
+   root.querySelector("#downloadCanvas").onclick=()=>{
+     const link=document.createElement("a");
+     link.download="LuksDesign.png";
+     link.href=canvas.toDataURL("image/png");
+     link.click();
+   };
+ }
+}
+
+function updateClock(){
+ document.getElementById("clock").textContent=
+  new Date().toLocaleString("es-SV");
+}
+updateClock();
+setInterval(updateClock,1000);
+</script>
+</body>
+</html>
