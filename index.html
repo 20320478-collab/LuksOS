@@ -1628,8 +1628,12 @@ APPS.youtube = { name: "YouTube", icon: "▶️", w: 820, h: 540, init(body) {
 let sitios = store.get("sitios", []);
 /* draw.io y GeoGebra se integran con su método oficial */
 function marcoMotor(motor) {
+  if (motor === "comprimir") return compresor();
+  if (motor === "excalidraw" && !/^https?:$/.test(location.protocol))
+    return el("div", { className: "pad columna" }, el("p", { textContent: "Excalidraw se abre aquí dentro cuando usas [Luks]OS desde tu página web." }), boton("↗ Abrir excalidraw.com", () => abrirFuera("https://excalidraw.com")));
   const f = el("iframe", { allow: "fullscreen; clipboard-read; clipboard-write" });
   f.style.cssText = "flex:1;width:100%;border:0;background:#fff";
+  if (motor === "excalidraw") { f.src = "excalidraw.html"; return f; }
   if (motor === "geogebra") {
     f.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;overflow:hidden;font-family:sans-serif"><div id="ggb">Cargando GeoGebra… (necesita internet)</div>
 <script src="https://www.geogebra.org/apps/deployggb.js"><\/script>
@@ -1653,6 +1657,41 @@ appletOnLoad: api => addEventListener("resize", () => api.setSize(innerWidth, in
   f.src = ORIGEN + "/?embed=1&proto=json&spin=1&noExitBtn=1&lang=es";
   return f;
 }
+/* Compresor propio: reduce el peso de una imagen sin sacarla del equipo */
+function compresor() {
+  const archivo = el("input", { type: "file", accept: "image/*" });
+  const formato = el("select", {}, ...[["image/webp", "WebP"], ["image/jpeg", "JPG"]].map(([v, t]) => el("option", { value: v, textContent: t })));
+  const calidad = el("input", { type: "range", min: 10, max: 100, value: 75 });
+  const ancho = el("input", { type: "number", min: 1, placeholder: "Ancho máximo (opcional)" });
+  const info = el("p", { textContent: "Elige una imagen." });
+  const vista = el("img", { alt: "" }); vista.style.cssText = "max-width:100%;max-height:260px;object-fit:contain";
+  const bajar = el("a", { textContent: "⬇ Descargar", hidden: true });
+  let url = "", turno = 0;
+  const kb = n => (n / 1024).toFixed(1) + " KB";
+  async function procesar() {
+    const f = archivo.files[0]; if (!f) return;
+    const mio = ++turno;
+    try {
+      const im = await createImageBitmap(f);
+      const k = Math.min(1, (+ancho.value || im.width) / im.width);
+      const c = el("canvas", { width: Math.max(1, Math.round(im.width * k)), height: Math.max(1, Math.round(im.height * k)) });
+      const g = c.getContext("2d");
+      if (formato.value === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+      g.drawImage(im, 0, 0, c.width, c.height);
+      const blob = await new Promise(ok => c.toBlob(ok, formato.value, calidad.value / 100));
+      if (mio !== turno) return;
+      if (!blob) throw 0;
+      URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
+      vista.src = bajar.href = url;
+      bajar.download = f.name.replace(/\.[^.]+$/, "") + "-comprimida." + (formato.value === "image/webp" ? "webp" : "jpg");
+      bajar.hidden = false;
+      const cambio = Math.round((1 - blob.size / f.size) * 100);
+      info.textContent = `${kb(f.size)} → ${kb(blob.size)} (${cambio >= 0 ? cambio + " % menos" : -cambio + " % más; baja la calidad"}) · calidad ${calidad.value}`;
+    } catch { if (mio === turno) { info.textContent = "No se pudo leer esa imagen."; bajar.hidden = true; } }
+  }
+  for (const x of [archivo, formato, calidad, ancho]) x.onchange = procesar;
+  return el("div", { className: "pad columna" }, archivo, el("div", { className: "fila" }, el("span", { textContent: "Formato" }), formato, el("span", { textContent: "Calidad" }), calidad), ancho, info, vista, bajar);
+}
 function appMotor(name, icon, motor) {
   return { name, icon, w: 900, h: 580, init(body) { body.append(marcoMotor(motor)); } };
 }
@@ -1665,6 +1704,7 @@ function appVentana(name, icon, url) {
   } };
 }
 const registrarSitio = s => { const web = APPS_WEB.find(a => a.id === s.id); if (web) s.ventana = web.ventana; /* la tienda decide cómo se abre */
+  if (web?.motor === "comprimir") { s.nombre = web.nombre; s.favicon = ""; s.icono = "🗜️"; }
   APPS[s.id] = web?.motor ? appMotor(s.nombre, s.icono || "🌐", web.motor) : (s.ventana ? appVentana : appWeb)(s.nombre, s.icono || "🌐", s.url); APPS[s.id].img = s.favicon; };
 function añadirSitio(urlInicial = "", nombreInicial = "") {
   let url = prompt("Dirección del sitio web:", urlInicial || "https://")?.trim();
@@ -2543,8 +2583,8 @@ Word-Run/73ea769a-f6b2-4b8c-af55-bfdb1c98ca62|Word Run|Palabras`.split("\n").map
 const APPS_WEB = [
   ["spotify", "Spotify", "https://open.spotify.com/intl-es/?utm_source=pwa_install", false],
   ["photopea", "Photopea (editor de fotos)", "https://www.photopea.com", false],
-  ["excalidraw", "Excalidraw (pizarra)", "https://excalidraw.com", true],
-  ["squoosh", "Squoosh (comprimir imágenes)", "https://squoosh.app", true],
+  ["excalidraw", "Excalidraw (pizarra)", "https://excalidraw.com", false, "excalidraw"],
+  ["squoosh", "Comprimir imágenes", "https://squoosh.app", false, "comprimir"],
   ["geogebra", "GeoGebra (matemáticas)", "https://www.geogebra.org/calculator", false, "geogebra"],
   ["drawio", "draw.io (diagramas)", "https://app.diagrams.net", false, "drawio"]
 ].map(([id, nombre, url, ventana, motor]) => ({ id: "sitio_web_" + id, nombre, url, ventana, motor, cat: "Apps web" }));
@@ -2575,7 +2615,7 @@ APPS.tienda = { name: "Tienda", icon: "🛍️", w: 760, h: 520, init(body) {
     $$("button", cats).forEach(b => b.classList.toggle("on", b.textContent === cat));
     zona.replaceChildren(el("div", { className: "vitrina" }, ...[...APPS_WEB, ...CATALOGO].filter(j => (cat === "Todos" || j.cat === cat) && j.nombre.toLowerCase().includes(t)).map(j => {
       const tengo = sitios.some(s => s.id === j.id);
-      return el("div", { className: "card juego" }, el("b", {}, j.cat === "Apps web" ? el("img", { src: faviconDeSitio(j.url), className: "ic", alt: "", onerror: e => e.target.replaceWith("🌐") }) : ICONOS_CAT[j.cat]), el("strong", { textContent: j.nombre }), el("small", { textContent: j.cat }),
+      return el("div", { className: "card juego" }, el("b", {}, j.motor === "comprimir" ? "🗜️" : j.cat === "Apps web" ? el("img", { src: faviconDeSitio(j.url), className: "ic", alt: "", onerror: e => e.target.replaceWith("🌐") }) : ICONOS_CAT[j.cat]), el("strong", { textContent: j.nombre }), el("small", { textContent: j.cat }),
         el("div", { className: "fila" }, boton(j.cat === "Apps web" ? "▶ Abrir" : "▶ Jugar", () => j.ventana ? abrirFuera(j.url) : jugar(j)), boton(tengo ? "Desinstalar" : "Instalar", () => { tengo ? eliminarSitio(j.id) : instalarJuego(j); pintar(); })));
     })), el("p", { className: "muted", textContent: "Juegos de html5games.com (Famobi). Se cargan desde su web, con sus anuncios." }),
       el("div", { className: "fila" }, boton("🌐 Ver todo html5games.com", () => jugar({ nombre: "html5games.com", url: H5 })),
