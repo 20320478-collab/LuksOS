@@ -1,0 +1,2546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[Luks]OS</title>
+<style>
+:root{--acc:#4f8cff;--bg:#1d2230;--bg2:#272d3f;--fg:#eef1f8;--line:#ffffff22;--alpha:.97;--fs:14px}
+body.claro{--bg:#f6f7fb;--bg2:#e6e9f2;--fg:#1c2130;--line:#00000022}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:system-ui,"Segoe UI",sans-serif;font-size:var(--fs);color:var(--fg)}
+button,input,select,textarea{font:inherit;color:var(--fg);background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}
+button:hover,button.on{background:var(--acc);color:#fff}
+input[type=color]{padding:0;width:38px;height:30px}
+input[type=range],input[type=checkbox]{padding:0;accent-color:var(--acc)}
+
+#boot{position:fixed;inset:0;background:#000;color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .4s}
+#boot h1{font-size:44px;letter-spacing:2px}
+#boot .barra{width:240px;height:5px;background:#333;border-radius:9px;overflow:hidden}
+#boot .barra i{display:block;height:100%;background:var(--acc);animation:cargar 3s linear forwards}
+@keyframes cargar{from{width:0}to{width:100%}}
+
+#desk{position:fixed;inset:0 0 48px 0;background:linear-gradient(135deg,#1e3c72,#2a5298 45%,#6a3093);background-size:cover;background-position:center;overflow:hidden}
+#icons{position:absolute;top:10px;left:10px;bottom:10px;display:flex;flex-direction:column;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.icon{width:88px;height:82px;background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;text-shadow:0 1px 3px #000}
+.icon b{font-size:32px;font-weight:400}
+.icon:hover{background:#ffffff25}
+#reloj{position:absolute;top:14px;right:18px;text-align:right;color:#fff;text-shadow:0 2px 6px #000a;cursor:context-menu;border-radius:12px;padding:2px 10px;z-index:1}
+#reloj .h{font-size:42px;font-weight:200}
+.gadget{position:absolute;width:190px;border-radius:12px;color:#fff;text-shadow:0 1px 2px #000a;padding:14px 10px 10px;text-align:center;cursor:move;touch-action:none;user-select:none;border:1px solid #ffffff55;box-shadow:0 6px 20px #0007,inset 0 1px 0 #fff6}
+.gadget .fondo{position:absolute;inset:0;border-radius:inherit;background-image:linear-gradient(#ffffff40,#ffffff08 45%,#0002);z-index:-1}
+.gadget .ctl{position:absolute;top:3px;right:3px;display:flex;gap:3px;opacity:0;transition:opacity .15s}
+.gadget:hover .ctl,.gadget:focus-within .ctl{opacity:1}
+@media (hover:none){.gadget .ctl{opacity:1}}
+.gadget .ctl button{width:22px;height:22px;padding:0;border-radius:50%;background:#000a;color:#fff;line-height:1}
+.gadget textarea{width:100%;height:100px;background:transparent;border:0;color:#fff;resize:none;cursor:text;user-select:text}
+.gadget .cal{gap:1px;font-size:11px}
+.gadget .cal .hoy{background:#fff;color:#000;border-radius:50%;text-shadow:none}
+.gadget .foto{width:100%;height:120px;object-fit:cover;border-radius:6px}
+.globo{background:#fff;color:#222;text-shadow:none;border-radius:12px;padding:8px;font-size:12px;margin-bottom:8px;cursor:pointer;min-height:64px}
+.foco{cursor:pointer}
+.foco .ojo{animation:parpadeo 4s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes parpadeo{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.big{font-size:30px;font-weight:300}
+#galeriaG{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,94vw);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;z-index:9200;box-shadow:0 14px 50px #000a}
+#galeriaG .rej{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:10px 0}
+#galeriaG .rej button{padding:12px 4px}
+#galeriaG .rej b,.tecla b{display:block;font-size:28px;font-weight:400}
+.win{position:absolute;display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) calc(var(--alpha)*100%),transparent);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 45px #0008;min-width:300px;min-height:220px;resize:both;overflow:hidden;backdrop-filter:blur(10px)}
+.win.max{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0;resize:none}
+.win.min{display:none}
+.tit{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--bg2);cursor:move;user-select:none;touch-action:none;border-bottom:2px solid transparent}
+.win.activa .tit{border-bottom-color:var(--acc)}
+.tit span{flex:1;font-weight:600}
+.tit button{width:28px;padding:1px}
+.tit .x:hover{background:#e5484d}
+.body{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--line)}
+.grow{flex:1;min-width:0}
+.pad{padding:12px;overflow:auto;flex:1}
+.pad>*{margin-bottom:10px}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.muted{opacity:.65;font-size:.9em}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px}
+
+#task{position:fixed;left:0;right:0;bottom:0;height:48px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);display:flex;align-items:center;gap:8px;padding:0 8px;z-index:9000}
+#startBtn{width:36px;height:36px;border-radius:50%;padding:0;flex:none;display:grid;place-items:center}
+#startBtn i{width:14px;height:14px;border:3px solid var(--fg);border-radius:50%}
+#tasks{flex:1;display:flex;gap:6px;justify-content:safe center;overflow-x:auto}
+#tasks button{flex:none;width:40px;height:40px;border-radius:50%;padding:0;font-size:20px;position:relative;border:0}
+#tasks button.abierta::after{content:"";position:absolute;left:16px;bottom:2px;width:8px;height:3px;border-radius:3px;background:var(--fg)}
+#tasks button.on{background:color-mix(in srgb,var(--acc) 55%,transparent)}
+#estado{display:flex;align-items:center;gap:8px;background:var(--bg2);border-radius:20px;padding:3px 12px;flex:none}
+#estado button{border:0;background:none;padding:2px}
+#tray{text-align:right;font-size:11px;line-height:1.25}
+#menu{position:fixed;left:8px;bottom:56px;width:min(600px,calc(100vw - 16px));height:min(660px,calc(100vh - 70px));background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(16px);border-radius:24px;padding:16px;z-index:9001;display:none;flex-direction:column;gap:12px;box-shadow:0 10px 40px #000a}
+#menu.ver{display:flex}
+#menu .cab{display:flex;align-items:center;gap:10px;padding:2px 6px 10px;border-bottom:1px solid var(--line)}
+#buscar{flex:1;min-width:0;background:none;border:0;outline:0;font-size:16px;padding:8px 0}
+#lente{border:0;background:none;font-size:18px}
+#cuerpo{flex:1;overflow:auto;display:flex;flex-direction:column;gap:12px}
+#cuerpo>*{flex:none}
+#cuerpo>:empty{display:none}
+.titulo{display:flex;justify-content:space-between;width:100%;border:0;background:none;text-align:left;opacity:.75;font-size:13px}
+.dosColumnas{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px}
+.dosColumnas button{display:flex;gap:12px;align-items:center;text-align:left;border:0;background:none;border-radius:14px;min-width:0}
+.dosColumnas button:hover{background:var(--bg2);color:var(--fg)}
+.dosColumnas i{width:42px;height:42px;flex:none;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font-style:normal;font-size:20px}
+.dosColumnas span{min-width:0}
+.dosColumnas strong,.dosColumnas small{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dosColumnas small{opacity:.6}
+.apps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#rejilla{border-top:1px solid var(--line);padding-top:12px}
+.apps button{background:none;border:0;border-radius:16px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;min-width:0}
+.apps button:hover,.apps button:focus{background:var(--bg2);color:var(--fg)}
+.apps span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apps b{width:54px;height:54px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:28px;font-weight:400;text-shadow:none;color:#000}
+.apps b.grupo{background:#8884;grid-template-columns:1fr 1fr;gap:2px;padding:3px}
+.grupo i{width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-size:13px}
+.grupo i.cuenta{background:#ffb938;font-size:11px;font-weight:700}
+.vitrina{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.juego{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;border-radius:14px}
+.juego>b{font-size:38px;font-weight:400}
+.juego .fila{justify-content:center;margin-top:auto}
+@media (max-width:560px){.apps{grid-template-columns:repeat(3,1fr)}}
+#ctx{position:fixed;z-index:99000;min-width:210px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 8px 28px #000a;display:none}
+#ctx>button{display:block;width:100%;text-align:left;border:0;background:none}
+#ctx>button:hover{background:var(--acc)}
+#ctx .fila{padding:5px 9px}
+.tecla{display:grid;place-items:center;text-align:center}
+.piano{display:flex;gap:3px;height:170px;padding:10px}
+.piano button{flex:1;background:#fff;color:#000;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px}
+.piano button.on{background:var(--acc)}
+.confeti{position:fixed;top:-20px;z-index:99500;pointer-events:none;font-size:22px;animation:caer 3s linear forwards}
+@keyframes caer{to{transform:translateY(110vh) rotate(720deg)}}
+body.fiesta #desk{animation:tono 3s linear infinite}
+@keyframes tono{to{filter:hue-rotate(360deg)}}
+#icons{overflow:auto;max-width:100%}
+.icon{flex:none}
+.icon img{width:42px;height:36px;object-fit:cover;border-radius:5px}
+.icon span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fuera{display:none!important}
+.sin-iconos #icons .icon:not(.fijo){display:none}
+#mesas{display:flex;gap:3px;flex:none}
+#mesas button{width:26px;height:30px;padding:0}
+#toast{position:fixed;right:12px;bottom:58px;background:var(--bg);border:1px solid var(--acc);padding:10px 14px;border-radius:8px;z-index:9500;display:none;max-width:320px}
+
+.term{background:#0b0e14;color:#7dffa1;font-family:Consolas,monospace;padding:10px;flex:1;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.term input{background:transparent;border:0;color:#fff;font-family:inherit;outline:0;flex:1;padding:0}
+.lista{list-style:none}
+.lista li{padding:7px 9px;border-bottom:1px solid var(--line);cursor:pointer;word-break:break-all}
+.lista li:hover,.lista li.on{background:var(--acc);color:#fff}
+.split{display:flex;flex:1;min-height:0}
+.split aside{width:200px;overflow:auto;border-right:1px solid var(--line)}
+.visor{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:8px;min-width:0}
+.visor img,.visor video{max-width:100%;max-height:100%;min-height:0}
+.visor audio{width:90%}
+.visor iframe{width:100%;height:100%;border:0;background:#fff}
+.visor pre{align-self:stretch;flex:1;white-space:pre-wrap;word-break:break-word;overflow:auto}
+canvas.lienzo{background:#fff;cursor:crosshair;touch-action:none;max-width:100%;align-self:center;margin:6px}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:300px}
+.calc input{grid-column:1/-1;text-align:right;font-size:24px}
+.calc button{padding:10px;font-size:18px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal button{padding:8px 0;position:relative}
+.cal .hoy{outline:2px solid var(--acc)}
+.cal .ev::after{content:"•";position:absolute;bottom:-2px;left:0;right:0;color:#ffb020}
+video.cam{width:100%;max-height:300px;background:#000}
+.doc{background:#fff;color:#111;margin:10px auto;width:94%;max-width:720px;min-height:300px;padding:30px;outline:0;box-shadow:0 2px 10px #0005}
+.doc ul,.doc ol{margin-left:24px}
+table.hoja{border-collapse:collapse}
+.hoja th,.hoja td{border:1px solid var(--line);padding:0;min-width:90px;text-align:center}
+.hoja th{background:var(--bg2);padding:3px 6px;min-width:34px}
+.hoja input{width:100%;border:0;border-radius:0;background:transparent}
+.diapo{aspect-ratio:16/9;background:#fff;color:#111;margin:10px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.diapo input,.diapo textarea{background:transparent;color:#111;border:1px dashed #0003;text-align:center}
+.diapo input{font-size:24px;font-weight:700}
+.diapo textarea{flex:1;resize:none;font-size:17px}
+#show{position:fixed;inset:0;background:#111;color:#fff;z-index:99990;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8vw;cursor:pointer;outline:0}
+#show h2{font-size:6vw;margin-bottom:4vh}
+#show p{font-size:3vw;white-space:pre-wrap}
+.gato{display:grid;grid-template-columns:repeat(3,70px);gap:5px}
+.gato button{height:70px;font-size:32px}
+.win{border-radius:var(--radio)}
+body.anim .win{animation:aparecer .18s ease-out}
+@keyframes aparecer{from{opacity:0;transform:scale(.95)}}
+.botones-izq .tit span{order:2}
+.icon{width:calc(var(--ico) + 56px);height:auto;min-height:calc(var(--ico) + 50px)}
+.icon b{font-size:var(--ico)}
+#task{height:var(--bar)}
+#tasks button,#startBtn{border-radius:var(--forma)}
+#tasks button{width:calc(var(--bar) - 8px);height:calc(var(--bar) - 8px)}
+.barra-arriba #task{top:0;bottom:auto}
+.barra-izquierda #task,.barra-derecha #task{top:0;bottom:0;width:var(--bar);height:auto;flex-direction:column;padding:8px 0;left:0;right:auto}
+.barra-derecha #task{left:auto;right:0}
+.barra-izquierda #tasks,.barra-derecha #tasks{flex-direction:column;align-items:center;overflow:auto;min-height:0}
+.barra-izquierda #mesas,.barra-derecha #mesas,.barra-izquierda #estado,.barra-derecha #estado{flex-direction:column}
+.barra-izquierda #estado,.barra-derecha #estado{padding:5px 2px;font-size:10px}
+.barra-izquierda #tray,.barra-derecha #tray{font-size:9px;text-align:center}
+#task{transition:transform .2s}
+.auto-barra.barra-abajo #task{transform:translateY(calc(100% - 5px))}
+.auto-barra.barra-arriba #task{transform:translateY(calc(5px - 100%))}
+.auto-barra.barra-izquierda #task{transform:translateX(calc(5px - 100%))}
+.auto-barra.barra-derecha #task{transform:translateX(calc(100% - 5px))}
+.auto-barra #task:hover,.auto-barra #task:focus-within{transform:none}
+#sombra,#calida{position:fixed;inset:0;pointer-events:none;z-index:99800}
+#sombra{background:#000;opacity:0}
+#calida{background:#ff9a2e;mix-blend-mode:multiply;opacity:.28;display:none}
+#menu{overflow:hidden}
+#extra{display:flex;flex-direction:column;gap:2px}
+#extra button{text-align:left;border:0;background:none;border-radius:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+#extra button:hover{background:var(--acc)}
+#extra small{opacity:.6;margin-top:4px}
+.buscador{margin:8px auto;width:min(420px,92%);border-radius:20px;padding:8px 16px}
+.dos{display:flex;flex:1;min-height:0}
+.lado{width:190px;flex:none;overflow:auto;padding:6px}
+.lado button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:0 18px 18px 0;padding:8px 12px}
+.lado button.on{background:color-mix(in srgb,var(--acc) 30%,transparent);color:var(--fg);box-shadow:inset 3px 0 var(--acc)}
+.contenido{flex:1;overflow:auto;padding:8px 16px;min-width:0}
+.contenido>*{margin-bottom:10px}
+.tarjeta{background:var(--bg2);border-radius:14px;overflow:hidden}
+.ajuste{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+.columna{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.azulejos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+.azulejos button{border-radius:4px;padding:14px 6px;min-height:84px}
+.azulejos b{display:block;font-size:26px;font-weight:400}
+.interruptor{appearance:none;width:40px;height:20px;border-radius:12px;background:#8886;position:relative;cursor:pointer;border:0}
+.interruptor::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:left .15s}
+.interruptor:checked{background:var(--acc)}
+.interruptor:checked::after{left:22px}
+kbd{font:12px monospace;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:3px 8px;background:var(--bg)}
+.tira{flex-wrap:nowrap;overflow-x:auto}
+.solapa{display:flex;flex:none;background:var(--bg2);border-radius:10px 10px 0 0;opacity:.65}
+.solapa.on{opacity:1;box-shadow:inset 0 -3px var(--acc)}
+.solapa button{border:0;background:none;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){.lado{width:130px}}
+@media (max-width:640px){.split{flex-direction:column}.split aside{width:100%;max-height:110px}#reloj .h{font-size:26px}}
+</style>
+</head>
+<body>
+
+<div id="boot">
+  <h1>[Luks]OS</h1>
+  <p id="saludo" style="font-size:20px"></p>
+  <div class="barra"><i></i></div>
+</div>
+
+<div id="desk">
+  <div id="icons"></div>
+  <div id="reloj"><div class="h"></div><div class="f"></div></div>
+</div>
+
+<div id="menu"><div class="cab"><span>🔍</span><input id="buscar" placeholder="Busca apps, archivos y más…" autocomplete="off"><button id="lente" title="Cámara">📷</button></div>
+<div id="cuerpo"><div id="recientes"></div><div id="destacadas" class="apps"></div><div id="rejilla" class="apps"></div><div id="extra"></div></div></div>
+<div id="task">
+  <button id="startBtn" title="Lanzador"><i></i></button>
+  <div id="mesas"></div>
+  <div id="tasks"></div>
+  <div id="estado"><button id="devBtn" title="Dispositivos">🔌</button><div id="tray"></div></div>
+</div>
+<div id="ctx"></div>
+<div id="sombra"></div><div id="calida"></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const CODIGO = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+/* Si esta carga es la respuesta de un inicio de sesión en la nube, entregarla y salir */
+{
+  const r = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+  if (r.get("state")?.startsWith("luks_")) {
+    new BroadcastChannel("luks_oauth").postMessage(Object.fromEntries(r));
+    history.replaceState(null, "", location.pathname);
+    document.body.textContent = "Listo. Puedes cerrar esta ventana.";
+    setTimeout(() => window.close(), 300);
+    throw new Error("respuesta de inicio de sesión entregada");
+  }
+}
+/* ====== CAMBIA AQUÍ TU NOMBRE (también se puede en Ajustes) ====== */
+const NOMBRE_USUARIO = "Luks";
+
+/* ---------- utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (tag, props = {}, ...hijos) => {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...hijos);
+  return n;
+};
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k, def) { try { const v = localStorage.getItem("luks_" + k); return v === null ? def : JSON.parse(v); } catch { return def; } },
+  set(k, v) { try { localStorage.setItem("luks_" + k, JSON.stringify(v)); return true; } catch { return false; } }
+};
+function aviso(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(aviso.t); aviso.t = setTimeout(() => t.style.display = "none", 3500);
+}
+function descargar(nombre, contenido, tipo = "text/plain") {
+  const url = contenido.startsWith("data:") ? contenido : URL.createObjectURL(new Blob([contenido], { type: tipo }));
+  el("a", { href: url, download: nombre }).click();
+  if (url.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/* Calculadora segura, sin eval: + - * / % ^ y paréntesis */
+function calcular(expr) {
+  const tk = expr.replace(/\s+/g, "").replace(/,/g, ".").match(/\d+\.?\d*(e[+-]?\d+)?|\.\d+|./gi) || [];
+  let i = 0;
+  const suma = () => { let v = prod(); while (tk[i] === "+" || tk[i] === "-") v = tk[i++] === "+" ? v + prod() : v - prod(); return v; };
+  const prod = () => { let v = signo(); while (["*", "/", "%"].includes(tk[i])) { const o = tk[i++], b = signo(); v = o === "*" ? v * b : o === "/" ? v / b : v % b; } return v; };
+  const signo = () => tk[i] === "-" ? (i++, -signo()) : tk[i] === "+" ? (i++, signo()) : pot();
+  const pot = () => { const v = base(); return tk[i] === "^" ? (i++, v ** signo()) : v; };
+  const base = () => {
+    if (tk[i] === "(") { i++; const v = suma(); if (tk[i++] !== ")") throw Error("paréntesis"); return v; }
+    const v = Number(tk[i++]); if (Number.isNaN(v)) throw Error("expresión no válida"); return v;
+  };
+  const r = suma();
+  if (i < tk.length) throw Error("expresión no válida");
+  return Math.round(r * 1e10) / 1e10;
+}
+
+/* ---------- ajustes ---------- */
+const DEF = { nombre: NOMBRE_USUARIO, tema: "oscuro", acento: "#4f8cff", fondo: "", imagen: "", alpha: .97, fs: 14, h12: false, iconos: true };
+Object.assign(DEF, { fuente: "system-ui, sans-serif", radio: 10, botonesIzq: false, animaciones: true, brillo: 100, noche: false, ico: 32, sonidos: false, atajos: true,
+  reloj: { visible: true, fuente: "system-ui, sans-serif", color: "#ffffff", tam: 42, peso: "200", esquina: "sd", fondo: false, seg: true, fecha: true },
+  barra: { pos: "abajo", tam: 48, alin: "center", forma: "50%", color: "", opac: 85, auto: false, mesas: true, disp: true, fecha: true } });
+const cfg = { ...DEF, ...store.get("cfg", {}) };
+cfg.reloj = { ...DEF.reloj, ...cfg.reloj };
+cfg.barra = { ...DEF.barra, ...cfg.barra };
+const FONDOS = ["linear-gradient(135deg,#1e3c72,#2a5298 45%,#6a3093)", "linear-gradient(135deg,#0f2027,#2c5364)", "linear-gradient(135deg,#ee9ca7,#6a82fb)", "linear-gradient(135deg,#134e5e,#71b280)", "#111111"];
+function aplicar() {
+  const s = document.documentElement.style;
+  document.body.classList.toggle("claro", cfg.tema === "claro");
+  s.setProperty("--acc", cfg.acento);
+  s.setProperty("--alpha", cfg.alpha);
+  s.setProperty("--fs", cfg.fs + "px");
+  $("#desk").style.background = cfg.imagen ? `url("${cfg.imagen}") center/cover` : (cfg.fondo || FONDOS[0]);
+  document.body.classList.toggle("sin-iconos", !cfg.iconos);
+  aplicarApariencia();
+  if (!store.set("cfg", cfg)) aviso("No se pudo guardar el ajuste en este navegador");
+  tick();
+}
+
+/* ---------- reloj ---------- */
+function tick() {
+  const d = new Date();
+  const hora = d.toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit", ...(cfg.reloj.seg ? { second: "2-digit" } : {}), hour12: cfg.h12 });
+  $("#reloj .h").textContent = hora;
+  $("#reloj .f").textContent = d.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+  $("#tray").innerHTML = esc(hora) + (cfg.barra.fecha ? `<br>${d.toLocaleDateString("es")}` : "");
+  $$(".w-reloj").forEach(n => n.textContent = hora);
+}
+setInterval(tick, 1000);
+
+/* ---------- sistema de archivos virtual y biblioteca ---------- */
+const fs = store.get("fs", { "bienvenida.txt": "Bienvenido a [Luks]OS.\nEscribe 'ayuda' en la terminal." });
+const guardarFS = () => { const ok = store.set("fs", fs); if (!ok) aviso("Almacenamiento lleno o bloqueado"); pintarIconos(); return ok; };
+const LIB = [];
+const oyentes = new Set();
+/* Archivos y dibujo se guardan en IndexedDB (admite archivos grandes) */
+const BD = new Promise((ok, mal) => {
+  const r = indexedDB.open("luksos", 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore("files", { keyPath: "id" }); r.result.createObjectStore("kv"); };
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => mal(r.error);
+});
+BD.catch(() => {});
+async function bd(almacen, modo, accion) {
+  const db = await BD;
+  return new Promise((ok, mal) => {
+    const tx = db.transaction(almacen, modo), r = accion(tx.objectStore(almacen));
+    tx.oncomplete = () => ok(r.result);
+    tx.onerror = tx.onabort = () => mal(tx.error);
+  });
+}
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const avisar = () => oyentes.forEach(fn => fn());
+const registrar = (id, f, inicio = false, ruta = "") => LIB.push({ id, name: f.name, type: f.type || "", size: f.size, file: f, url: URL.createObjectURL(f), inicio, ruta });
+function addFiles(files, inicio = false) {
+  for (const f of files) {
+    const id = nuevoId();
+    const ruta = f.ruta || (f.webkitRelativePath || "").split("/").slice(0, -1).join("/");
+    registrar(id, f, inicio, ruta);
+    bd("files", "readwrite", t => t.put({ id, name: f.name, type: f.type, blob: f, inicio, ruta }))
+      .catch(() => aviso("No se pudo guardar " + f.name + ": almacenamiento lleno o bloqueado"));
+  }
+  avisar();
+}
+async function cargarArchivos() {
+  try {
+    const guardados = await bd("files", "readonly", t => t.getAll());
+    for (const x of guardados) if (!LIB.some(f => f.id === x.id)) registrar(x.id, new File([x.blob], x.name, { type: x.type }), x.inicio, x.ruta);
+    avisar();
+  } catch { aviso("Este navegador no permite guardar archivos (¿modo incógnito?)"); }
+}
+async function borrarArchivo(f) {
+  try { await bd("files", "readwrite", t => t.delete(f.id)); } catch { return aviso("No se pudo eliminar"); }
+  LIB.splice(LIB.indexOf(f), 1);
+  avisar();
+}
+async function actualizarArchivo(f) {
+  avisar();
+  try { await bd("files", "readwrite", t => t.put({ id: f.id, name: f.name, type: f.type, blob: f.file, inicio: f.inicio, ruta: f.ruta })); }
+  catch { aviso("No se pudo guardar el cambio"); }
+}
+function opcionesArchivo(f) {
+  return [["↗ Abrir", () => abrir("archivos", f.id)],
+    [f.inicio ? "➖ Quitar de la pantalla de inicio" : "➕ Poner en la pantalla de inicio", () => { f.inicio = !f.inicio; actualizarArchivo(f); }],
+    ["✏ Cambiar nombre", () => { const n = prompt("Nuevo nombre:", f.name)?.trim(); if (n) { f.name = n; actualizarArchivo(f); } }],
+    ["⬇ Descargar", () => el("a", { href: f.url, download: f.name }).click()],
+    ["🗑 Eliminar archivo", () => { if (confirm(`¿Eliminar "${f.name}" de [Luks]OS?`)) borrarArchivo(f); }]];
+}
+let textosInicio = store.get("textosInicio", []);
+function alternarTexto(n) {
+  textosInicio = textosInicio.includes(n) ? textosInicio.filter(x => x !== n) : [...textosInicio, n];
+  store.set("textosInicio", textosInicio); pintarIconos();
+}
+const tipoDe = f => {
+  if (f.type.startsWith("image/")) return "imagen";
+  if (f.type.startsWith("video/")) return "video";
+  if (f.type.startsWith("audio/")) return "audio";
+  if (f.type === "application/pdf") return "pdf";
+  if (f.type.startsWith("text/") || /\.(txt|md|csv|json|js|css|py|java|c|cpp|log|xml|html)$/i.test(f.name)) return "texto";
+  return "otro";
+};
+function previsualizar(caja, f) {
+  if (f.id) recordar("file", f.id);
+  caja.replaceChildren();
+  const t = tipoDe(f);
+  if (t === "imagen") caja.append(el("img", { src: f.url, alt: f.name }));
+  else if (t === "video") caja.append(el("video", { src: f.url, controls: true }));
+  else if (t === "audio") caja.append(el("div", { textContent: "🎵 " + f.name }), el("audio", { src: f.url, controls: true, autoplay: true }));
+  else if (t === "pdf") caja.append(el("iframe", { src: f.url }));
+  else if (t === "texto") {
+    const pre = el("pre", { textContent: "Cargando…" });
+    caja.append(pre);
+    f.file.slice(0, 200000).text().then(x => pre.textContent = x);
+  } else caja.append(el("p", { textContent: `${f.name} (${(f.size / 1024).toFixed(1)} KB). Vista previa no disponible.` }), el("button", { textContent: "Descargar", onclick: () => el("a", { href: f.url, download: f.name }).click() }));
+}
+function botonCargar(texto, accept = "") {
+  const inp = el("input", { type: "file", multiple: true, accept, hidden: true });
+  inp.onchange = () => { addFiles(inp.files); inp.value = ""; };
+  return el("span", {}, el("button", { textContent: texto, onclick: () => inp.click() }), inp);
+}
+
+/* ---------- arrastre y gestor de ventanas ---------- */
+function arrastrar(asa, caja, alSoltar) {
+  asa.addEventListener("pointerdown", e => {
+    if (e.target.closest("button,input") || caja.classList.contains("max")) return;
+    const dx = e.clientX - caja.offsetLeft, dy = e.clientY - caja.offsetTop, p = caja.parentElement;
+    asa.setPointerCapture(e.pointerId);
+    const mover = ev => {
+      caja.style.left = Math.min(Math.max(ev.clientX - dx, 60 - caja.offsetWidth), p.clientWidth - 60) + "px";
+      caja.style.top = Math.min(Math.max(ev.clientY - dy, 0), p.clientHeight - 30) + "px";
+    };
+    const fin = () => { asa.removeEventListener("pointermove", mover); asa.removeEventListener("pointerup", fin); asa.removeEventListener("pointercancel", fin); alSoltar && alSoltar(); };
+    asa.addEventListener("pointermove", mover);
+    asa.addEventListener("pointerup", fin);
+    asa.addEventListener("pointercancel", fin);
+  });
+}
+const APPS = {}, abiertas = {};
+let zTop = 10, desfase = 0;
+function enfocar(id) {
+  const w = abiertas[id]; if (!w) return;
+  w.nodo.classList.remove("min");
+  w.nodo.style.zIndex = ++zTop;
+  Object.values(abiertas).forEach(o => o.nodo.classList.toggle("activa", o === w));
+  pintarBarra();
+}
+function abrir(id, arg) {
+  $("#menu").classList.remove("ver");
+  $("#ctx").style.display = "none";
+  if (abiertas[id]) { if (+abiertas[id].nodo.dataset.mesa !== mesas.actual) verMesa(+abiertas[id].nodo.dataset.mesa); enfocar(id); abiertas[id].nodo.dispatchEvent(new CustomEvent("arg", { detail: arg })); return; }
+  const a = APPS[id], desk = $("#desk");
+  if (cfg.sonidos) nota(720, .08);
+  if (!restaurando) { recordar("app", id); const u = store.get("usos", {}); u[id] = (u[id] || 0) + 1; store.set("usos", u); }
+  const nodo = el("div", { className: "win" });
+  const n = desfase++ % 6;
+  const ancho = Math.min(a.w, desk.clientWidth - 10), alto = Math.min(a.h, desk.clientHeight - 10);
+  Object.assign(nodo.style, { width: ancho + "px", height: alto + "px", left: Math.max(0, Math.min(110 + n * 30, desk.clientWidth - ancho)) + "px", top: Math.max(0, Math.min(30 + n * 28, desk.clientHeight - alto)) + "px" });
+  const min = el("button", { textContent: "—", title: "Minimizar" });
+  const max = el("button", { textContent: "□", title: "Maximizar" });
+  const x = el("button", { textContent: "✕", title: "Cerrar", className: "x" });
+  const tit = el("div", { className: "tit" }, el("span", { textContent: a.icon + " " + a.name }), min, max, x);
+  const body = el("div", { className: "body" });
+  nodo.append(tit, body); desk.append(nodo);
+  nodo.dataset.mesa = mesas.actual;
+  tit.oncontextmenu = e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, mesas.total > 1 ? opcionesMover(id) : [["➕ Nuevo escritorio", nuevaMesa]]); };
+  const cerrar = () => { limpiar && limpiar(); nodo.remove(); delete abiertas[id]; pintarBarra(); };
+  abiertas[id] = { nodo, cerrar };
+  const limpiar = a.init(body, nodo, arg);
+  arrastrar(tit, nodo);
+  nodo.addEventListener("pointerdown", () => enfocar(id));
+  min.onclick = e => { e.stopPropagation(); nodo.classList.add("min"); pintarBarra(); };
+  min.onpointerdown = x.onpointerdown = e => e.stopPropagation();
+  max.onclick = () => nodo.classList.toggle("max");
+  tit.ondblclick = e => { if (!e.target.closest("button")) nodo.classList.toggle("max"); };
+  x.onclick = cerrar;
+  enfocar(id);
+}
+function pestañas(body, lista, inicial) {
+  const clave = "tab_" + lista[0][0];
+  const barra = el("div", { className: "bar" }), zona = el("div", { className: "body" });
+  let limpiar;
+  body.append(barra, zona);
+  const ir = i => {
+    limpiar && limpiar();
+    zona.replaceChildren();
+    $$("button", barra).forEach((b, j) => b.classList.toggle("on", i === j));
+    limpiar = lista[i][1](zona);
+    store.set(clave, i);
+  };
+  lista.forEach(([nombre], i) => barra.append(el("button", { textContent: nombre, onclick: () => ir(i) })));
+  ir(inicial ?? (lista[store.get(clave, 0)] ? store.get(clave, 0) : 0));
+  return { ir, cerrar: () => limpiar && limpiar() };
+}
+
+/* ========== 1. TERMINAL ========== */
+APPS.terminal = { name: "Terminal", icon: "💻", w: 600, h: 380, init(body) {
+  const salida = el("div"), inp = el("input", { spellcheck: false, autocomplete: "off" });
+  const linea = el("div", {}, "$ ", inp);
+  linea.style.display = "flex"; linea.style.gap = "6px";
+  const term = el("div", { className: "term" }, salida, linea);
+  body.append(term);
+  const hist = []; let h = 0;
+  const print = t => salida.append(el("div", { textContent: t }));
+  const existe = n => Object.hasOwn(fs, n);
+  const cmds = {
+    ayuda: () => "ayuda, ls, cat <f>, touch <f>, rm <f>, echo <texto> [> f], fecha, whoami, calc <expr>, abrir <app>, apps, color <#hex>, historial, sistema, clear",
+    ls: () => Object.keys(fs).join("\n") || "(vacío)",
+    cat: a => existe(a) ? fs[a] : "cat: no existe " + a,
+    touch: a => { if (!a) return "uso: touch <nombre>"; if (!existe(a)) fs[a] = ""; guardarFS(); },
+    rm: a => { if (!existe(a)) return "rm: no existe " + a; delete fs[a]; guardarFS(); },
+    echo: a => { const m = a.match(/^(.*?)\s*>\s*(\S+)$/); if (!m) return a; fs[m[2]] = m[1]; guardarFS(); },
+    fecha: () => new Date().toLocaleString("es"),
+    whoami: () => cfg.nombre,
+    calc: a => String(calcular(a)),
+    apps: () => Object.keys(APPS).join(", "),
+    abrir: a => Object.hasOwn(APPS, a) ? abrir(a) : "App no encontrada. Usa 'apps'.",
+    color: a => { if (!/^#[0-9a-f]{6}$/i.test(a)) return "uso: color #ff8800"; cfg.acento = a; aplicar(); },
+    historial: () => hist.join("\n"),
+    sistema: () => `[Luks]OS 1.0\nUsuario: ${cfg.nombre}\nPantalla: ${screen.width}x${screen.height}\nNúcleos: ${navigator.hardwareConcurrency || "?"}\nIdioma: ${navigator.language}\nEn línea: ${navigator.onLine ? "sí" : "no"}`,
+    clear: () => salida.replaceChildren(),
+    luks: () => desbloquear(),
+    sudo: () => "Buen intento, " + cfg.nombre + ". Aquí mandas tú, pero sudo está de vacaciones.",
+    cafe: () => "   ( (\n    ) )\n  ........\n  |      |]\n  \\      /\n   `----'\nError 418: soy una terminal, no una cafetera.",
+    fiesta: () => fiesta(),
+    "com.system_code.open": () => { abrir("codigo"); return "Abriendo el código del sistema…"; }
+  };
+  cmds.help = cmds.ayuda; cmds.date = cmds.fecha; cmds.neofetch = cmds.sistema;
+  print("[Luks]OS Terminal. Escribe 'ayuda'.");
+  inp.onkeydown = e => {
+    if (e.key === "ArrowUp" && h > 0) { inp.value = hist[--h]; e.preventDefault(); }
+    if (e.key === "ArrowDown" && h < hist.length) inp.value = hist[++h] || "";
+    if (e.key !== "Enter") return;
+    const t = inp.value.trim(); inp.value = "";
+    if (!t) return;
+    hist.push(t); h = hist.length; print("$ " + t);
+    const [c, ...r] = t.split(" ");
+    try {
+      const out = Object.hasOwn(cmds, c) ? cmds[c](r.join(" ").trim()) : c + ": comando no encontrado";
+      if (typeof out === "string") print(out);
+    } catch (err) { print("Error: " + err.message); }
+    term.scrollTop = term.scrollHeight;
+  };
+  term.onclick = () => getSelection().isCollapsed && inp.focus();
+  setTimeout(() => inp.focus(), 50);
+}};
+
+/* ========== 2. BLOC DE NOTAS ========== */
+APPS.notas = { name: "Bloc de notas", icon: "📝", w: 520, h: 400, init(body, nodo, arg) {
+  const nombre = el("input", { value: "nota.txt", className: "grow" });
+  const sel = el("select");
+  const area = el("textarea", { className: "grow", placeholder: "Escribe aquí…" });
+  area.style.resize = "none"; area.style.borderRadius = "0";
+  const info = el("div", { className: "muted bar" });
+  const contar = () => info.textContent = `${area.value.length} caracteres · ${(area.value.trim().match(/\S+/g) || []).length} palabras`;
+  const listar = () => sel.replaceChildren(el("option", { textContent: "Abrir…", value: "" }), ...Object.keys(fs).map(k => el("option", { textContent: k, value: k })));
+  sel.onfocus = listar;
+  sel.onchange = () => { if (sel.value) { nombre.value = sel.value; area.value = fs[sel.value]; nombre.oninput(); area.oninput(); } };
+  area.value = store.get("borrador", "");
+  nombre.value = store.get("borrador_nombre", "nota.txt");
+  nombre.oninput = () => store.set("borrador_nombre", nombre.value);
+  area.oninput = () => { contar(); store.set("borrador", area.value); };
+  body.append(el("div", { className: "bar" },
+    el("button", { textContent: "Nuevo", onclick: () => { area.value = ""; nombre.value = "nota.txt"; area.oninput(); } }),
+    sel, nombre,
+    el("button", { textContent: "💾 Guardar", onclick: () => { const k = nombre.value.trim() || "nota.txt"; fs[k] = area.value; if (guardarFS()) aviso("Guardado: " + k); listar(); } }),
+    el("button", { textContent: "📌 Al inicio", onclick: () => { const k = nombre.value.trim() || "nota.txt"; fs[k] = area.value; if (!guardarFS()) return; if (!textosInicio.includes(k)) alternarTexto(k); aviso(k + " está en la pantalla de inicio"); } }),
+    el("button", { textContent: "⬇ Descargar", onclick: () => descargar(nombre.value || "nota.txt", area.value) })
+  ), area, info);
+  const cargar = k => { if (!k || !Object.hasOwn(fs, k)) return; recordar("nota", k); nombre.value = k; area.value = fs[k]; nombre.oninput(); area.oninput(); };
+  nodo.addEventListener("arg", e => cargar(e.detail));
+  listar(); cargar(arg); contar();
+}};
+
+/* ========== 3. VISOR DE ARCHIVOS ========== */
+APPS.archivos = { name: "Archivos", icon: "📁", w: 640, h: 420, init(body, nodo, arg) {
+  const lista = el("ul", { className: "lista" }), visor = el("div", { className: "visor", textContent: "Carga o arrastra archivos aquí" });
+  let elegido = null, pendiente = arg, dir = "";
+  const ver = f => { elegido = f; pintar(); previsualizar(visor, f); };
+  nodo.addEventListener("arg", e => { if (e.detail) { pendiente = e.detail; pintar(); } });
+  const fila = (texto, alClic, opciones) => el("li", { textContent: texto, title: opciones ? "Clic derecho: opciones" : "", onclick: alClic,
+    oncontextmenu: e => { e.preventDefault(); if (opciones) menuCtx(e.clientX, e.clientY, opciones()); } });
+  const pintar = () => {
+    if (pendiente) {
+      if (pendiente.startsWith("dir:")) { dir = pendiente.slice(4); pendiente = null; }
+      else { const f = LIB.find(x => x.id === pendiente); if (f) { pendiente = null; dir = f.ruta; elegido = f; previsualizar(visor, f); } }
+    }
+    if (elegido && !LIB.includes(elegido)) { elegido = null; visor.replaceChildren("Elige o carga un archivo"); }
+    while (dir && !LIB.some(f => enCarpeta(f, dir))) dir = dir.split("/").slice(0, -1).join("/");
+    const base = dir ? dir + "/" : "";
+    const subs = [...new Set(LIB.filter(f => f.ruta && f.ruta.startsWith(base) && f.ruta !== dir).map(f => f.ruta.slice(base.length).split("/")[0]))].sort();
+    lista.replaceChildren(
+      ...(dir ? [fila("⬆ " + dir, () => { dir = dir.split("/").slice(0, -1).join("/"); pintar(); })] : []),
+      ...subs.map(n => fila("📁 " + n, () => { dir = base + n; pintar(); }, () => opcionesCarpeta(base + n))),
+      ...LIB.filter(f => f.ruta === dir).map(f => { const li = fila((f.inicio ? "📌 " : "") + f.name, () => ver(f), () => opcionesArchivo(f)); if (f === elegido) li.className = "on"; return li; }));
+  };
+  body.append(el("div", { className: "bar" }, botonCargar("📂 Cargar archivos"),
+    el("button", { textContent: "📁 Cargar carpeta", onclick: () => elegirCarpeta(false) }),
+    el("button", { textContent: "🗑 Eliminar", onclick: () => { if (!elegido) return aviso("Primero elige un archivo"); if (confirm("¿Eliminar " + elegido.name + " de [Luks]OS?")) borrarArchivo(elegido); } }),
+    el("button", { textContent: "⋮ Opciones", onclick: e => elegido ? menuCtx(e.clientX, e.clientY, opcionesArchivo(elegido)) : aviso("Primero elige un archivo") }),
+    el("span", { className: "muted", textContent: "Se guardan solo en este navegador." })),
+    el("div", { className: "split" }, el("aside", {}, lista), visor));
+  body.ondragover = e => e.preventDefault();
+  body.ondrop = e => { e.preventDefault(); e.stopPropagation(); soltados(e.dataTransfer, false); };
+  oyentes.add(pintar); pintar();
+  return () => oyentes.delete(pintar);
+}};
+
+/* ========== 4. NAVEGADOR ========== */
+function paginaWeb(body, inicial, alCambiar) {
+  const url = el("input", { className: "grow", placeholder: "Escribe una dirección o busca en Wikipedia" });
+  const vista = el("div", { className: "body" });
+  const hist = [""]; let pos = 0, pedido = 0;
+  const motor = el("select", { title: "Buscador" }, el("option", { value: "wiki", textContent: "Wikipedia" }), el("option", { value: "google", textContent: "Google" }));
+  motor.value = store.get("buscador", "google");
+  const pista = () => url.placeholder = "Escribe una dirección o busca en " + motor.options[motor.selectedIndex].text;
+  pista();
+  motor.onchange = () => { store.set("buscador", motor.value); pista(); ir(url.value.startsWith("http") ? "" : url.value); };
+  async function mostrar(q) {
+    const mio = ++pedido;
+    url.value = q;
+    alCambiar(q);
+    vista.replaceChildren();
+    if (motor.value === "google" && !/^https?:\/\//i.test(q)) {
+      vista.append(marcoWeb(q ? "https://www.google.com/search?igu=1&q=" + encodeURIComponent(q) : GOOGLE)); return;
+    }
+    if (!q) {
+      const caja = el("div", { className: "pad" }, el("h2", { textContent: "Inicio" }), el("p", { textContent: "Busca arriba o usa un acceso directo:" }));
+      const fila = el("div", { className: "fila" });
+      [["Wikipedia", "https://es.m.wikipedia.org"], ["Mapa", "https://www.openstreetmap.org/export/embed.html"], ["Example", "https://example.com"]].forEach(([n, u]) => fila.append(el("button", { textContent: n, onclick: () => ir(u) })));
+      caja.append(fila, el("p", { className: "muted", textContent: "Muchas webs prohíben mostrarse dentro de otra página. Si ves un recuadro vacío, pulsa ↗ para abrirla en una pestaña real." }));
+      vista.append(caja); return;
+    }
+    if (/^https?:\/\//i.test(q)) {
+      vista.append(marcoWeb(adaptarURL(q))); return;
+    }
+    const caja = el("div", { className: "pad", textContent: "Buscando…" });
+    vista.append(caja);
+    try {
+      const r = await fetch("https://es.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=15&srsearch=" + encodeURIComponent(q));
+      const data = await r.json();
+      if (mio !== pedido) return;
+      const res = data.query.search;
+      caja.textContent = res.length ? "" : "Sin resultados.";
+      res.forEach(x => {
+        const resumen = new DOMParser().parseFromString(x.snippet, "text/html").body.textContent;
+        caja.append(el("div", { className: "card" },
+          el("button", { textContent: x.title, onclick: () => ir("https://es.m.wikipedia.org/wiki/" + encodeURIComponent(x.title.replace(/ /g, "_"))) }),
+          el("p", { textContent: resumen + "…" })));
+      });
+      caja.append(el("button", { textContent: "Buscar en toda la web (pestaña nueva)", onclick: () => window.open("https://duckduckgo.com/?q=" + encodeURIComponent(q), "_blank", "noopener") }));
+    } catch { if (mio === pedido) caja.textContent = "No se pudo conectar. Revisa tu conexión a internet."; }
+  }
+  function ir(texto) {
+    let q = texto.trim();
+    if (q && !/^https?:\/\//i.test(q) && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)) q = "https://" + q;
+    hist.splice(++pos, Infinity, q); mostrar(q);
+  }
+  url.onkeydown = e => { if (e.key === "Enter") ir(url.value); };
+  body.append(el("div", { className: "bar" },
+    el("button", { textContent: "←", onclick: () => pos > 0 && mostrar(hist[--pos]) }),
+    el("button", { textContent: "→", onclick: () => pos < hist.length - 1 && mostrar(hist[++pos]) }),
+    el("button", { textContent: "⟳", onclick: () => mostrar(hist[pos]) }),
+    el("button", { textContent: "🏠", onclick: () => ir("") }),
+    motor, url,
+    el("button", { textContent: "Ir", onclick: () => ir(url.value) }),
+    el("button", { textContent: "↗", title: "Abrir en pestaña real", onclick: () => /^https?:/i.test(hist[pos]) && window.open(hist[pos], "_blank", "noopener") }),
+    el("button", { textContent: "📌", title: "Añadir este sitio a la pantalla de inicio", onclick: () => añadirSitio(/^https?:/i.test(hist[pos]) ? hist[pos] : "") })
+  ), vista);
+  hist[0] = inicial;
+  mostrar(inicial);
+}
+
+/* ========== 5. AJUSTES + DISPOSITIVOS ========== */
+function panelDispositivos(z) {
+  const p = el("div", { className: "pad" });
+  z.append(p);
+  let vivo = true, turno = 0, pantallas = null;
+  const bt = [], seriales = [];
+  const hex = n => (n || 0).toString(16).padStart(4, "0");
+  const conexion = l => /bluetooth|airpods|buds/i.test(l) ? "Bluetooth" : /hdmi|displayport|nvidia|display audio/i.test(l) ? "HDMI / DisplayPort" : /usb/i.test(l) ? "USB" : /jack|headphone|auricular|headset|line|realtek/i.test(l) ? "posible jack 3.5 mm / integrado" : "integrado o no identificado";
+  async function pintar() {
+    const mio = ++turno;
+    const partes = [];
+    const seccion = (titulo, filas) => partes.push(el("div", { className: "card" }, el("b", { textContent: titulo }), ...(filas.length ? filas : ["Nada detectado todavía"]).map(t => el("div", { textContent: t }))));
+    const intenta = async fn => { try { return await fn(); } catch { return []; } };
+    const media = await intenta(() => navigator.mediaDevices.enumerateDevices());
+    const nombres = { audioinput: "🎤 Micrófono", audiooutput: "🔊 Salida de audio", videoinput: "📷 Cámara" };
+    seccion("Audio y vídeo (jack, HDMI, USB, Bluetooth)", media.map((d, i) => `${nombres[d.kind]}: ${d.label ? d.label + " — " + conexion(d.label) : "dispositivo " + (i + 1) + " (da permiso para ver el nombre)"}`));
+    const usb = navigator.usb ? await intenta(() => navigator.usb.getDevices()) : [];
+    const hid = navigator.hid ? await intenta(() => navigator.hid.getDevices()) : [];
+    seccion("USB, HID y puertos serie autorizados", [
+      ...usb.map(d => `🔌 ${d.productName || "USB"} (${hex(d.vendorId)}:${hex(d.productId)})`),
+      ...hid.map(d => `🖱 ${d.productName || "HID"} (${hex(d.vendorId)}:${hex(d.productId)})`),
+      ...seriales.map(s => { const i = s.getInfo(); return `⎓ Puerto serie ${hex(i.usbVendorId)}:${hex(i.usbProductId)}`; })
+    ]);
+    seccion("Bluetooth elegidos en esta sesión", bt.map(d => `📶 ${d.name || "Sin nombre"} — ${d.gatt?.connected ? "conectado" : "emparejado con la página"}`));
+    seccion("Pantallas", pantallas ? pantallas.map(s => `🖥 ${s.label || "Pantalla"} ${s.width}x${s.height}${s.isInternal ? " (interna)" : " (externa: HDMI, DisplayPort, etc.)"}`) : [`🖥 Actual: ${screen.width}x${screen.height}`, "Monitor extra: " + (screen.isExtended === undefined ? "este navegador no lo indica" : screen.isExtended ? "sí" : "no")]);
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    seccion("Mandos (pulsa un botón del mando)", pads.map(g => "🎮 " + g.id));
+    seccion("Red", [navigator.onLine ? "🟢 En línea" : "🔴 Sin conexión", ...(navigator.connection ? ["Calidad estimada: " + navigator.connection.effectiveType] : [])]);
+    if (vivo && mio === turno) lista.replaceChildren(...partes);
+  }
+  const pedir = (texto, disponible, fn) => el("button", { textContent: texto, onclick: async () => {
+    if (!disponible) return aviso("Este navegador no permite esta función. Usa Chrome o Edge de escritorio.");
+    try { await fn(); } catch (e) { if (e.name !== "NotFoundError") aviso("No se pudo: " + e.message); }
+    pintar();
+  } });
+  const botones = el("div", { className: "fila" },
+    pedir("Ver nombres de audio/vídeo", navigator.mediaDevices?.getUserMedia, async () => {
+      let flujo;
+      try { flujo = await navigator.mediaDevices.getUserMedia({ audio: true, video: true }); }
+      catch { flujo = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      flujo.getTracks().forEach(t => t.stop());
+    }),
+    pedir("Añadir USB", navigator.usb, () => navigator.usb.requestDevice({ filters: [] })),
+    pedir("Añadir HID", navigator.hid, () => navigator.hid.requestDevice({ filters: [] })),
+    pedir("Añadir puerto serie", navigator.serial, async () => seriales.push(await navigator.serial.requestPort())),
+    pedir("Buscar Bluetooth", navigator.bluetooth, async () => { const d = await navigator.bluetooth.requestDevice({ acceptAllDevices: true }); if (!bt.includes(d)) bt.push(d); }),
+    pedir("Detectar monitores", window.getScreenDetails, async () => { pantallas = (await window.getScreenDetails()).screens; }),
+    el("button", { textContent: "⟳ Actualizar", onclick: pintar })
+  );
+  const lista = el("div");
+  lista.style.cssText = "display:grid;gap:8px";
+  p.append(botones, el("p", { className: "muted", textContent: "Por seguridad, el navegador solo muestra USB y Bluetooth que tú elijas. Las memorias USB se abren desde Archivos. El tipo de conexión de audio se deduce del nombre." }), lista);
+  const fuentes = [[navigator.mediaDevices, "devicechange"], [navigator.usb, "connect"], [navigator.usb, "disconnect"], [navigator.hid, "connect"], [navigator.hid, "disconnect"], [window, "gamepadconnected"], [window, "gamepaddisconnected"], [window, "online"], [window, "offline"]].filter(([o]) => o);
+  fuentes.forEach(([o, ev]) => o.addEventListener(ev, pintar));
+  pintar();
+  return () => { vivo = false; fuentes.forEach(([o, ev]) => o.removeEventListener(ev, pintar)); };
+}
+
+/* ========== 6. PAINT ========== */
+APPS.paint = { name: "Paint", icon: "🎨", w: 700, h: 520, init(body) {
+  const c = el("canvas", { width: 800, height: 500, className: "lienzo" });
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  const color = el("input", { type: "color", value: "#000000" });
+  const grosor = el("input", { type: "range", min: 1, max: 40, value: 4 });
+  let herr = "lapiz", inicio = null, previa;
+  const atras = [], adelante = [];
+  const foto = () => g.getImageData(0, 0, c.width, c.height);
+  const marcar = () => { atras.push(foto()); if (atras.length > 30) atras.shift(); adelante.length = 0; };
+  const barra = el("div", { className: "bar" });
+  [["lapiz", "✏️"], ["goma", "🧽"], ["linea", "📏"], ["rect", "▭"], ["elipse", "◯"], ["cubo", "🪣"]].forEach(([id, ic]) => {
+    const b = el("button", { textContent: ic, title: id, className: id === herr ? "on" : "" });
+    b.onclick = () => { herr = id; $$("button[data-h]", barra).forEach(o => o.classList.toggle("on", o === b)); };
+    b.dataset.h = id; barra.append(b);
+  });
+  const mover = (de, a) => { if (de.length) { a.push(foto()); g.putImageData(de.pop(), 0, 0); } };
+  const abrirImg = el("input", { type: "file", accept: "image/*", hidden: true });
+  abrirImg.onchange = () => {
+    const f = abrirImg.files[0]; if (!f) return;
+    const im = new Image(), u = URL.createObjectURL(f);
+    im.onload = () => { marcar(); const k = Math.min(1, c.width / im.width, c.height / im.height); g.drawImage(im, 0, 0, im.width * k, im.height * k); URL.revokeObjectURL(u); };
+    im.src = u; abrirImg.value = "";
+  };
+  barra.append(color, grosor,
+    el("button", { textContent: "↶", onclick: () => mover(atras, adelante) }),
+    el("button", { textContent: "↷", onclick: () => mover(adelante, atras) }),
+    el("button", { textContent: "Limpiar", onclick: () => { marcar(); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); } }),
+    el("button", { textContent: "Abrir", onclick: () => abrirImg.click() }), abrirImg,
+    el("button", { textContent: "⬇ PNG", onclick: () => descargar("dibujo.png", c.toDataURL()) }));
+  function rellenar(x, y) {
+    const im = foto(), d = im.data, W = c.width, H = c.height;
+    const nuevo = [1, 3, 5].map(i => parseInt(color.value.substr(i, 2), 16));
+    const i0 = (y * W + x) * 4, viejo = [d[i0], d[i0 + 1], d[i0 + 2]];
+    if (viejo.every((v, k) => v === nuevo[k])) return;
+    const igual = i => Math.abs(d[i] - viejo[0]) + Math.abs(d[i + 1] - viejo[1]) + Math.abs(d[i + 2] - viejo[2]) < 40;
+    const visto = new Uint8Array(W * H), pila = [y * W + x];
+    while (pila.length) {
+      const p = pila.pop();
+      if (visto[p] || !igual(p * 4)) continue;
+      visto[p] = 1;
+      d[p * 4] = nuevo[0]; d[p * 4 + 1] = nuevo[1]; d[p * 4 + 2] = nuevo[2]; d[p * 4 + 3] = 255;
+      if (p % W) pila.push(p - 1);
+      if (p % W < W - 1) pila.push(p + 1);
+      if (p >= W) pila.push(p - W);
+      if (p < W * (H - 1)) pila.push(p + W);
+    }
+    g.putImageData(im, 0, 0);
+  }
+  const punto = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  function trazo([x, y]) {
+    const [a, b] = inicio;
+    g.strokeStyle = herr === "goma" ? "#ffffff" : color.value;
+    g.lineWidth = grosor.value; g.lineCap = "round"; g.lineJoin = "round";
+    g.beginPath();
+    if (herr === "rect") g.rect(a, b, x - a, y - b);
+    else if (herr === "elipse") g.ellipse((a + x) / 2, (b + y) / 2, Math.abs(x - a) / 2, Math.abs(y - b) / 2, 0, 0, 7);
+    else { g.moveTo(a, b); g.lineTo(x, y); }
+    g.stroke();
+  }
+  c.onpointerdown = e => {
+    const p = punto(e); marcar();
+    if (herr === "cubo") return rellenar(Math.min(c.width - 1, Math.max(0, p[0] | 0)), Math.min(c.height - 1, Math.max(0, p[1] | 0)));
+    c.setPointerCapture(e.pointerId); inicio = p; previa = foto();
+    if (herr === "lapiz" || herr === "goma") trazo(p);
+  };
+  c.onpointermove = e => {
+    if (!inicio) return;
+    const p = punto(e);
+    if (herr === "lapiz" || herr === "goma") { trazo(p); inicio = p; }
+    else { g.putImageData(previa, 0, 0); trazo(p); }
+  };
+  c.onpointerup = c.onpointercancel = () => inicio = null;
+  body.append(barra, c);
+  let cambiado = false, espera;
+  const guardar = () => { clearTimeout(espera); if (cambiado) c.toBlob(b => bd("kv", "readwrite", t => t.put(b, "paint")).catch(() => aviso("No se pudo guardar el dibujo"))); };
+  const programar = () => { cambiado = true; clearTimeout(espera); espera = setTimeout(guardar, 400); };
+  c.addEventListener("pointerup", programar);
+  c.addEventListener("pointerdown", () => { if (herr === "cubo") programar(); });
+  barra.addEventListener("click", e => { const b = e.target.closest("button"); if (b && ["↶", "↷", "Limpiar"].includes(b.textContent)) programar(); });
+  abrirImg.addEventListener("change", () => setTimeout(programar, 800));
+  bd("kv", "readonly", t => t.get("paint")).then(async b => { if (b && !cambiado) g.drawImage(await createImageBitmap(b), 0, 0); }).catch(() => {});
+  return guardar;
+}};
+
+/* ========== 7. HERRAMIENTAS ========== */
+function calculadora(z) {
+  const d = el("input", { value: "" });
+  const caja = el("div", { className: "calc" }, d);
+  const pulsar = k => {
+    if (k === "C") d.value = "";
+    else if (k === "⌫") d.value = d.value.slice(0, -1);
+    else if (k === "=") { try { d.value = String(calcular(d.value)); } catch { aviso("Expresión no válida"); } }
+    else d.value += k;
+  };
+  ["C", "(", ")", "⌫", "7", "8", "9", "/", "4", "5", "6", "*", "1", "2", "3", "-", "0", ".", "^", "+", "%", "="].forEach(k => {
+    const b = el("button", { textContent: k, onclick: () => pulsar(k) });
+    if (k === "=") b.style.gridColumn = "span 3";
+    caja.append(b);
+  });
+  d.onkeydown = e => { if (e.key === "Enter") pulsar("="); };
+  z.append(el("div", { className: "pad" }, caja));
+}
+function calendario(z) {
+  const p = el("div", { className: "pad" }); z.append(p);
+  const ev = store.get("eventos", {});
+  let ver = new Date(), sel = null;
+  function pintar() {
+    const a = ver.getFullYear(), m = ver.getMonth(), hoy = new Date().toDateString();
+    const rej = el("div", { className: "cal" });
+    "L M X J V S D".split(" ").forEach(x => rej.append(el("b", { textContent: x })));
+    for (let i = (new Date(a, m, 1).getDay() + 6) % 7; i > 0; i--) rej.append(el("span"));
+    for (let n = 1; n <= new Date(a, m + 1, 0).getDate(); n++) {
+      const k = `${a}-${m + 1}-${n}`;
+      const b = el("button", { textContent: n, onclick: () => { sel = k; pintar(); } });
+      if (new Date(a, m, n).toDateString() === hoy) b.classList.add("hoy");
+      if (ev[k]) b.classList.add("ev");
+      if (k === sel) b.classList.add("on");
+      rej.append(b);
+    }
+    p.replaceChildren(el("div", { className: "fila" },
+      el("button", { textContent: "‹", onclick: () => { ver = new Date(a, m - 1, 1); pintar(); } }),
+      el("b", { textContent: ver.toLocaleDateString("es", { month: "long", year: "numeric" }) }),
+      el("button", { textContent: "›", onclick: () => { ver = new Date(a, m + 1, 1); pintar(); } })), rej);
+    if (sel) {
+      const i = el("input", { value: ev[sel] || "", placeholder: "Evento del " + sel.split("-").reverse().join("/"), className: "grow" });
+      p.append(el("div", { className: "fila" }, i, el("button", { textContent: "Guardar", onclick: () => { if (i.value.trim()) ev[sel] = i.value.trim(); else delete ev[sel]; store.set("eventos", ev); pintar(); } })));
+    }
+  }
+  pintar();
+}
+function camara(z) {
+  const v = el("video", { autoplay: true, playsInline: true, muted: true, className: "cam" });
+  const fotos = el("div", { className: "fila" });
+  let flujo = null, vivo = true;
+  const parar = () => { flujo?.getTracks().forEach(t => t.stop()); flujo = null; v.srcObject = null; };
+  z.append(el("div", { className: "pad" }, v, el("div", { className: "fila" },
+    el("button", { textContent: "Encender", onclick: async () => {
+      try {
+        parar();
+        const s = await navigator.mediaDevices.getUserMedia({ video: true });
+        if (!vivo) return s.getTracks().forEach(t => t.stop());
+        flujo = s; v.srcObject = s;
+      } catch (e) { aviso("No se pudo abrir la cámara: " + e.message); }
+    } }),
+    el("button", { textContent: "📸 Foto", onclick: () => {
+      if (!flujo || !v.videoWidth) return aviso("Primero enciende la cámara");
+      const c = el("canvas", { width: v.videoWidth, height: v.videoHeight });
+      c.getContext("2d").drawImage(v, 0, 0);
+      c.toBlob(b => {
+        addFiles([new File([b], `foto_${Date.now()}.png`, { type: "image/png" })]);
+        const u = LIB[LIB.length - 1].url;
+        const im = el("img", { src: u, title: "Clic para descargar", onclick: () => el("a", { href: u, download: "foto.png" }).click() });
+        im.style.cssText = "width:100px;cursor:pointer";
+        fotos.append(im); aviso("Foto añadida a la Galería");
+      });
+    } }),
+    el("button", { textContent: "Apagar", onclick: parar })), fotos));
+  return () => { vivo = false; parar(); };
+}
+function textoTool(z) {
+  const t = el("textarea", { placeholder: "Pega o escribe texto" });
+  t.style.cssText = "width:100%;height:150px";
+  const info = el("div", { className: "muted" });
+  const contar = () => info.textContent = `${t.value.length} caracteres, ${(t.value.match(/\S+/g) || []).length} palabras, ${t.value ? t.value.split("\n").length : 0} líneas`;
+  t.value = store.get("texto", "");
+  t.oninput = () => { contar(); store.set("texto", t.value); };
+  const fila = el("div", { className: "fila" });
+  const ops = {
+    "MAYÚSCULAS": s => s.toUpperCase(), "minúsculas": s => s.toLowerCase(),
+    "Tipo Título": s => s.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()),
+    "Invertir": s => [...s].reverse().join(""),
+    "Quitar espacios extra": s => s.replace(/[ \t]+/g, " ").trim(),
+    "Ordenar líneas": s => s.split("\n").sort((a, b) => a.localeCompare(b, "es")).join("\n")
+  };
+  Object.entries(ops).forEach(([n, f]) => fila.append(el("button", { textContent: n, onclick: () => { t.value = f(t.value); t.oninput(); } })));
+  fila.append(el("button", { textContent: "🔊 Leer", onclick: () => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.value); u.lang = "es"; speechSynthesis.speak(u); } }));
+  fila.append(el("button", { textContent: "Copiar", onclick: () => navigator.clipboard?.writeText(t.value).then(() => aviso("Copiado")).catch(() => aviso("No se pudo copiar")) }));
+  contar();
+  z.append(el("div", { className: "pad" }, t, info, fila));
+  return () => window.speechSynthesis?.cancel();
+}
+function cronometro(z) {
+  const d = el("div", { className: "big", textContent: "00:00.0" });
+  let acum = 0, ini = null, fin = null;
+  const min = el("input", { type: "number", value: 1, min: 1 }); min.style.width = "70px";
+  const cuenta = el("div", { className: "big", textContent: "--:--" });
+  const f = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const id = setInterval(() => {
+    const t = (acum + (ini ? Date.now() - ini : 0)) / 1000;
+    d.textContent = f(t) + "." + Math.floor(t * 10 % 10);
+    if (fin) {
+      const r = Math.max(0, (fin - Date.now()) / 1000);
+      cuenta.textContent = f(Math.ceil(r));
+      if (!r) { fin = null; aviso("⏰ ¡Tiempo!"); }
+    }
+  }, 100);
+  z.append(el("div", { className: "pad" }, el("b", { textContent: "Cronómetro" }), d, el("div", { className: "fila" },
+    el("button", { textContent: "Iniciar / Pausar", onclick: () => { if (ini) { acum += Date.now() - ini; ini = null; } else ini = Date.now(); } }),
+    el("button", { textContent: "Reiniciar", onclick: () => { acum = 0; ini = null; } })),
+    el("b", { textContent: "Temporizador (minutos)" }), cuenta, el("div", { className: "fila" }, min,
+    el("button", { textContent: "Empezar", onclick: () => fin = Date.now() + Math.max(0, Number(min.value)) * 60000 }),
+    el("button", { textContent: "Cancelar", onclick: () => { fin = null; cuenta.textContent = "--:--"; } }))));
+  return () => clearInterval(id);
+}
+function conversor(z) {
+  const U = { Longitud: { m: 1, km: 1000, cm: .01, milla: 1609.344, pie: .3048, pulgada: .0254 }, Peso: { kg: 1, g: .001, libra: .45359237, onza: .028349523 }, Temperatura: { "°C": 0, "°F": 0, K: 0 } };
+  const cat = el("select"), de = el("select"), a = el("select"), v = el("input", { type: "number", value: 1 }), r = el("div", { className: "big" });
+  const opciones = (s, arr) => s.replaceChildren(...arr.map(x => el("option", { textContent: x })));
+  const conv = () => {
+    const n = Number(v.value); let x;
+    if (cat.value === "Temperatura") {
+      const c = de.value === "°C" ? n : de.value === "°F" ? (n - 32) * 5 / 9 : n - 273.15;
+      x = a.value === "°C" ? c : a.value === "°F" ? c * 9 / 5 + 32 : c + 273.15;
+    } else x = n * U[cat.value][de.value] / U[cat.value][a.value];
+    r.textContent = `= ${Number(x.toPrecision(8))} ${a.value}`;
+  };
+  const cambiar = () => { opciones(de, Object.keys(U[cat.value])); opciones(a, Object.keys(U[cat.value])); a.selectedIndex = 1; conv(); };
+  opciones(cat, Object.keys(U)); cat.onchange = cambiar; de.onchange = a.onchange = v.oninput = conv; cambiar();
+  z.append(el("div", { className: "pad" }, cat, el("div", { className: "fila" }, v, de, "→", a), r));
+}
+APPS.herramientas = { name: "Herramientas", icon: "🧰", w: 480, h: 480, init(body) {
+  return pestañas(body, [["🧮 Calc", calculadora], ["📅 Calendario", calendario], ["📷 Cámara", camara], ["🔤 Texto", textoTool], ["⏱ Tiempo", cronometro], ["📐 Unidades", conversor]]).cerrar;
+}};
+
+/* ========== 8. OFICINA ========== */
+function documentos(z) {
+  const d = el("div", { className: "doc", contentEditable: "true" });
+  d.innerHTML = store.get("doc", "<h1>Mi documento</h1><p>Empieza a escribir…</p>");
+  d.oninput = () => store.set("doc", d.innerHTML);
+  const barra = el("div", { className: "bar" });
+  [["N", "bold"], ["K", "italic"], ["S", "underline"], ["Título", "formatBlock", "h1"], ["Subtítulo", "formatBlock", "h2"], ["Párrafo", "formatBlock", "p"], ["• Lista", "insertUnorderedList"], ["1. Lista", "insertOrderedList"], ["⇤", "justifyLeft"], ["↔", "justifyCenter"], ["⇥", "justifyRight"]].forEach(([n, c, v]) => {
+    barra.append(el("button", { textContent: n, onmousedown: e => { e.preventDefault(); document.execCommand(c, false, v); d.oninput(); } }));
+  });
+  barra.append(el("button", { textContent: "⬇ .doc", onclick: () => descargar("documento.doc", `<html><head><meta charset="utf-8"></head><body>${d.innerHTML}</body></html>`, "application/msword") }));
+  z.append(barra, d);
+}
+function hoja(z) {
+  const COLS = "ABCDEFGH", FILAS = 25;
+  const datos = store.get("hoja", { A1: "Producto", B1: "Precio", A2: "Pan", B2: "2", A3: "Leche", B3: "1.5", A4: "Total", B4: "=SUMA(B2:B3)" });
+  const inputs = {};
+  function valor(ref, visto = new Set()) {
+    const raw = datos[ref] || "";
+    if (!raw.startsWith("=")) return raw;
+    if (visto.has(ref)) throw Error("ciclo");
+    visto = new Set(visto).add(ref);
+    const num = r => { const n = Number(String(valor(r, visto)).replace(",", ".")); return Number.isNaN(n) ? 0 : n; };
+    let e = raw.slice(1).toUpperCase();
+    e = e.replace(/(SUMA|SUM|PROMEDIO|AVERAGE|MIN|MAX)\(([A-H]\d+):([A-H]\d+)\)/g, (_, fn, a, b) => {
+      const vals = [], c1 = COLS.indexOf(a[0]), c2 = COLS.indexOf(b[0]), f1 = +a.slice(1), f2 = +b.slice(1);
+      for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++)
+        for (let f = Math.max(1, Math.min(f1, f2)); f <= Math.min(FILAS, Math.max(f1, f2)); f++) vals.push(num(COLS[c] + f));
+      const suma = vals.reduce((x, y) => x + y, 0);
+      const r = fn === "MIN" ? Math.min(...vals) : fn === "MAX" ? Math.max(...vals) : /^SUM/.test(fn) ? suma : suma / vals.length;
+      return `(${r})`;
+    });
+    e = e.replace(/[A-H]\d+/g, r => `(${num(r)})`);
+    return String(calcular(e));
+  }
+  const refrescar = () => Object.entries(inputs).forEach(([r, i]) => {
+    if (i === document.activeElement) return;
+    try { i.value = valor(r); } catch { i.value = "#ERROR"; }
+  });
+  const t = el("table", { className: "hoja" }, el("tr", {}, el("th"), ...[...COLS].map(c => el("th", { textContent: c }))));
+  for (let f = 1; f <= FILAS; f++) {
+    const tr = el("tr", {}, el("th", { textContent: f }));
+    for (const c of COLS) {
+      const r = c + f, i = inputs[r] = el("input");
+      i.onfocus = () => i.value = datos[r] || "";
+      i.oninput = () => { datos[r] = i.value; store.set("hoja", datos); };
+      i.onblur = () => refrescar();
+      i.onkeydown = e => { if (e.key === "Enter") (inputs[c + (f + 1)] || i).focus(); };
+      tr.append(el("td", {}, i));
+    }
+    t.append(tr);
+  }
+  const csv = () => Array.from({ length: FILAS }, (_, f) => [...COLS].map(c => { let v; try { v = valor(c + (f + 1)); } catch { v = "#ERROR"; } return `"${String(v).replace(/"/g, '""')}"`; }).join(",")).join("\n");
+  const cont = el("div", {}, t); cont.style.cssText = "overflow:auto;flex:1";
+  z.append(el("div", { className: "bar" }, el("span", { className: "muted", textContent: "Fórmulas: =A1+B1, =SUMA(B1:B9), PROMEDIO, MIN, MAX" }), el("button", { textContent: "⬇ CSV", onclick: () => descargar("hoja.csv", "\ufeff" + csv(), "text/csv") })), cont);
+  refrescar();
+}
+function diapositivas(z) {
+  let s = store.get("diapos", [{ t: "Mi presentación", b: "Escribe aquí tu contenido" }]), n = 0, show = null;
+  const titulo = el("input"), cuerpo = el("textarea"), num = el("span");
+  const guardar = () => store.set("diapos", s);
+  const pintar = () => { titulo.value = s[n].t; cuerpo.value = s[n].b; num.textContent = `${n + 1} / ${s.length}`; };
+  titulo.oninput = () => { s[n].t = titulo.value; guardar(); };
+  cuerpo.oninput = () => { s[n].b = cuerpo.value; guardar(); };
+  const cerrarShow = () => { show?.remove(); show = null; };
+  function presentar() {
+    let i = n;
+    show = el("div", { id: "show", tabIndex: 0 });
+    const ver = () => show.replaceChildren(el("h2", { textContent: s[i].t }), el("p", { textContent: s[i].b }), el("small", { textContent: `${i + 1}/${s.length} · clic o → para avanzar · Esc para salir` }));
+    const sig = d => { i += d; if (i >= s.length) return cerrarShow(); i = Math.max(0, i); ver(); };
+    show.onclick = () => sig(1);
+    show.onkeydown = e => { if (e.key === "Escape") cerrarShow(); else if (["ArrowRight", " ", "Enter"].includes(e.key)) sig(1); else if (e.key === "ArrowLeft") sig(-1); };
+    ver(); document.body.append(show); show.focus();
+  }
+  z.append(el("div", { className: "bar" },
+    el("button", { textContent: "‹", onclick: () => { n = Math.max(0, n - 1); pintar(); } }), num,
+    el("button", { textContent: "›", onclick: () => { n = Math.min(s.length - 1, n + 1); pintar(); } }),
+    el("button", { textContent: "+ Nueva", onclick: () => { s.splice(++n, 0, { t: "Título", b: "" }); guardar(); pintar(); } }),
+    el("button", { textContent: "Eliminar", onclick: () => { if (s.length > 1) { s.splice(n, 1); n = Math.min(n, s.length - 1); guardar(); pintar(); } } }),
+    el("button", { textContent: "▶ Presentar", onclick: presentar }),
+    el("button", { textContent: "⬇ HTML", onclick: () => descargar("presentacion.html", `<!DOCTYPE html><meta charset="utf-8"><style>body{font-family:sans-serif;margin:0}section{height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;white-space:pre-wrap;page-break-after:always}</style>` + s.map(x => `<section><h1>${esc(x.t)}</h1><p>${esc(x.b)}</p></section>`).join(""), "text/html") })
+  ), el("div", { className: "diapo" }, titulo, cuerpo));
+  pintar();
+  return cerrarShow;
+}
+APPS.oficina = { name: "Oficina", icon: "🗂️", w: 760, h: 520, init(body) {
+  return pestañas(body, [["📄 Documentos", documentos], ["📊 Hojas", hoja], ["📽 Presentaciones", diapositivas]]).cerrar;
+}};
+
+/* ========== 9. GALERÍA Y REPRODUCTOR ========== */
+function galeriaDe(tipo, accept) {
+  return z => {
+    const lista = el("ul", { className: "lista" }), visor = el("div", { className: "visor", textContent: "Carga archivos de " + tipo });
+    let actual = -1;
+    const items = () => LIB.filter(f => tipoDe(f) === tipo);
+    const ver = i => {
+      const l = items(); if (!l.length) return;
+      actual = (i + l.length) % l.length;
+      previsualizar(visor, l[actual]);
+      const m = $("audio,video", visor);
+      if (m) { m.onended = () => ver(actual + 1); m.play().catch(() => {}); }
+      $$("li", lista).forEach((li, j) => li.classList.toggle("on", j === actual));
+    };
+    const pintar = () => { lista.replaceChildren(...items().map((f, i) => el("li", { textContent: f.name, onclick: () => ver(i) }))); };
+    z.append(el("div", { className: "bar" }, botonCargar("➕ Cargar", accept),
+      el("button", { textContent: "⏮ Anterior", onclick: () => ver(actual - 1) }),
+      el("button", { textContent: "Siguiente ⏭", onclick: () => ver(actual + 1) })),
+      el("div", { className: "split" }, el("aside", {}, lista), visor));
+    oyentes.add(pintar); pintar();
+    return () => oyentes.delete(pintar);
+  };
+}
+APPS.galeria = { name: "Galería", icon: "🖼️", w: 660, h: 440, init(body) {
+  return pestañas(body, [["🖼 Imágenes", galeriaDe("imagen", "image/*")], ["🎵 Audio", galeriaDe("audio", "audio/*")], ["🎬 Vídeo", galeriaDe("video", "video/*")]]).cerrar;
+}};
+
+/* ========== 10. JUEGOS ========== */
+function adivina(z) {
+  let secreto, intentos;
+  const msg = el("p"), i = el("input", { type: "number", min: 1, max: 100 });
+  const nuevo = () => { secreto = 1 + Math.floor(Math.random() * 100); intentos = 0; msg.textContent = "Pensé un número del 1 al 100."; i.value = ""; };
+  const probar = () => {
+    const n = Number(i.value);
+    if (!Number.isInteger(n) || n < 1 || n > 100) return msg.textContent = "Escribe un número del 1 al 100.";
+    intentos++;
+    msg.textContent = n === secreto ? `🎉 ¡Correcto! Lo lograste en ${intentos} intentos.` : n < secreto ? `${n}: es MAYOR ⬆` : `${n}: es MENOR ⬇`;
+    i.select();
+  };
+  i.onkeydown = e => { if (e.key === "Enter") probar(); };
+  z.append(el("div", { className: "pad" }, msg, el("div", { className: "fila" }, i, el("button", { textContent: "Probar", onclick: probar }), el("button", { textContent: "Nuevo", onclick: nuevo }))));
+  nuevo();
+}
+function snake(z) {
+  const N = 18, T = 18;
+  const c = el("canvas", { width: N * T, height: N * T, tabIndex: 0 });
+  c.style.cssText = "background:#0b0e14;align-self:center;max-width:100%";
+  const g = c.getContext("2d");
+  const info = el("b");
+  let s, dir, sig, comida, puntos, id = null, record = store.get("record", 0);
+  const nuevaComida = () => { do comida = [Math.random() * N | 0, Math.random() * N | 0]; while (s.some(p => p[0] === comida[0] && p[1] === comida[1])); };
+  const dibujar = () => {
+    g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = "#ff5470"; g.fillRect(comida[0] * T + 2, comida[1] * T + 2, T - 4, T - 4);
+    g.fillStyle = "#7dffa1"; s.forEach(([x, y]) => g.fillRect(x * T + 1, y * T + 1, T - 2, T - 2));
+    info.textContent = `Puntos: ${puntos} · Récord: ${record}`;
+  };
+  const parar = () => { clearInterval(id); id = null; };
+  const paso = () => {
+    dir = sig;
+    const h = [s[0][0] + dir[0], s[0][1] + dir[1]];
+    const come = h[0] === comida[0] && h[1] === comida[1];
+    const cuerpo = come ? s : s.slice(0, -1);
+    if (h[0] < 0 || h[1] < 0 || h[0] >= N || h[1] >= N || cuerpo.some(p => p[0] === h[0] && p[1] === h[1])) { parar(); return aviso("Fin del juego. Puntos: " + puntos); }
+    s.unshift(h);
+    if (come) { puntos++; if (puntos > record) store.set("record", record = puntos); nuevaComida(); } else s.pop();
+    dibujar();
+  };
+  const reset = () => { parar(); s = [[5, 9], [4, 9], [3, 9]]; dir = sig = [1, 0]; puntos = 0; nuevaComida(); dibujar(); };
+  const girar = d => { if (d[0] !== -dir[0] || d[1] !== -dir[1]) sig = d; };
+  const D = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+  c.onkeydown = e => { const d = D[e.key]; if (d) { e.preventDefault(); girar(d); } };
+  z.append(el("div", { className: "pad" },
+    el("div", { className: "fila" }, info, el("button", { textContent: "▶ Jugar", onclick: () => { reset(); id = setInterval(paso, 120); c.focus(); } })),
+    c,
+    el("div", { className: "fila" }, ...[["◀", [-1, 0]], ["▲", [0, -1]], ["▼", [0, 1]], ["▶", [1, 0]]].map(([t, d]) => el("button", { textContent: t, onclick: () => { girar(d); c.focus(); } }))),
+    el("p", { className: "muted", textContent: "Controles: flechas o WASD." })));
+  reset();
+  return parar;
+}
+function gato(z) {
+  const msg = el("p"), tab = el("div", { className: "gato" });
+  let t, fin, espera;
+  const L = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const gana = f => L.some(l => l.every(i => t[i] === f));
+  const hueco = f => t.findIndex((v, i) => !v && L.some(l => l.includes(i) && l.filter(j => t[j] === f).length === 2));
+  const pintar = () => $$("button", tab).forEach((b, i) => b.textContent = t[i]);
+  const revisar = () => {
+    if (gana("X")) { msg.textContent = "🎉 ¡Ganaste!"; fin = true; }
+    else if (gana("O")) { msg.textContent = "Ganó la máquina"; fin = true; }
+    else if (t.every(Boolean)) { msg.textContent = "Empate"; fin = true; }
+  };
+  const nuevo = () => { clearTimeout(espera); espera = null; t = Array(9).fill(""); fin = false; msg.textContent = "Eres las X"; pintar(); };
+  for (let i = 0; i < 9; i++) tab.append(el("button", { onclick: () => {
+    if (fin || espera || t[i]) return;
+    t[i] = "X"; pintar(); revisar();
+    if (fin) return;
+    espera = setTimeout(() => {
+      let m = hueco("O"); if (m < 0) m = hueco("X"); if (m < 0 && !t[4]) m = 4;
+      if (m < 0) { const libres = t.map((v, j) => v ? -1 : j).filter(j => j >= 0); m = libres[Math.random() * libres.length | 0]; }
+      t[m] = "O"; espera = null; pintar(); revisar();
+    }, 350);
+  } }));
+  z.append(el("div", { className: "pad" }, msg, tab, el("button", { textContent: "Reiniciar", onclick: nuevo })));
+  nuevo();
+  return () => clearTimeout(espera);
+}
+APPS.juegos = { name: "Juegos", icon: "🎮", w: 420, h: 540, init(body) {
+  return pestañas(body, [["🔢 Adivina", adivina], ["🐍 Snake", snake], ["⭕ Tres en raya", gato]]).cerrar;
+}};
+
+/* ========== CÁMARA ========== */
+APPS.camara = { name: "Cámara", icon: "📷", w: 560, h: 500, init(body) {
+  const v = el("video", { autoplay: true, playsInline: true, muted: true, className: "cam" });
+  const tira = el("div", { className: "fila" });
+  const filtro = el("select", {}, ...[["Normal", "none"], ["Blanco y negro", "grayscale(1)"], ["Sepia", "sepia(1)"], ["Invertido", "invert(1)"], ["Vivo", "saturate(2.2)"]].map(([t, x]) => el("option", { textContent: t, value: x })));
+  filtro.onchange = () => v.style.filter = filtro.value;
+  let flujo = null, grab = null, vivo = true;
+  const miniatura = (blob, nombre) => {
+    addFiles([new File([blob], nombre, { type: blob.type })]);
+    const u = LIB[LIB.length - 1].url;
+    const b = el("button", { textContent: (blob.type.startsWith("video") ? "🎬 " : "🖼 ") + "Descargar " + nombre.split("_")[0], onclick: () => el("a", { href: u, download: nombre }).click() });
+    tira.append(b); aviso("Guardado en la Galería");
+  };
+  const parar = () => { if (grab?.state === "recording") grab.stop(); flujo?.getTracks().forEach(t => t.stop()); flujo = null; v.srcObject = null; };
+  async function encender() {
+    try {
+      parar();
+      const s = await navigator.mediaDevices.getUserMedia({ video: true });
+      if (!vivo) return s.getTracks().forEach(t => t.stop());
+      flujo = s; v.srcObject = s;
+    } catch (e) { aviso("No se pudo abrir la cámara: " + e.message); }
+  }
+  const foto = el("button", { textContent: "📸 Foto", onclick: () => {
+    if (!flujo || !v.videoWidth) return aviso("Primero enciende la cámara");
+    const c = el("canvas", { width: v.videoWidth, height: v.videoHeight }), g = c.getContext("2d");
+    g.filter = filtro.value; g.drawImage(v, 0, 0);
+    c.toBlob(b => miniatura(b, `foto_${Date.now()}.png`));
+  } });
+  const video = el("button", { textContent: "⏺ Grabar", onclick: () => {
+    if (grab?.state === "recording") return grab.stop();
+    if (!flujo || !window.MediaRecorder) return aviso("Primero enciende la cámara");
+    const trozos = [];
+    grab = new MediaRecorder(flujo);
+    grab.ondataavailable = e => trozos.push(e.data);
+    grab.onstop = () => { video.textContent = "⏺ Grabar"; const tipo = (grab.mimeType || "video/webm").split(";")[0]; miniatura(new Blob(trozos, { type: tipo }), `video_${Date.now()}.${tipo.split("/")[1]}`); };
+    grab.start(); video.textContent = "⏹ Detener";
+  } });
+  body.append(el("div", { className: "pad" }, v, el("div", { className: "fila" }, el("button", { textContent: "Encender", onclick: encender }), foto, video, filtro, el("button", { textContent: "Apagar", onclick: parar })), tira));
+  encender();
+  return () => { vivo = false; parar(); };
+}};
+
+/* ========== MAPAS ========== */
+APPS.mapa = { name: "Mapas", icon: "🗺️", w: 700, h: 500, init(body) {
+  const q = el("input", { className: "grow", placeholder: "Busca una ciudad o lugar" });
+  const res = el("div", { className: "fila" });
+  const marco = el("iframe", { title: "Mapa" });
+  marco.style.cssText = "flex:1;width:100%;border:0;background:#ddd";
+  const ir = (lat, lon, d = .08) => (store.set("lugar", [lat, lon, d]), marco.src = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - d},${lat - d / 2},${lon + d},${lat + d / 2}&layer=mapnik&marker=${lat},${lon}`);
+  async function buscar() {
+    const t = q.value.trim(); if (!t) return;
+    res.textContent = "Buscando…";
+    let lista = [];
+    try {
+      const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=4&q=" + encodeURIComponent(t));
+      if (!r.ok) throw Error();
+      lista = (await r.json()).map(x => ({ n: x.display_name, lat: +x.lat, lon: +x.lon }));
+    } catch {
+      try {
+        const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=4&language=es&name=" + encodeURIComponent(t));
+        lista = ((await r.json()).results || []).map(x => ({ n: [x.name, x.admin1, x.country].filter(Boolean).join(", "), lat: x.latitude, lon: x.longitude }));
+      } catch { res.textContent = "Sin conexión con el buscador."; return; }
+    }
+    res.textContent = lista.length ? "" : "Sin resultados.";
+    lista.forEach(x => res.append(el("button", { textContent: x.n.slice(0, 50), title: x.n, onclick: () => ir(x.lat, x.lon) })));
+    if (lista.length) ir(lista[0].lat, lista[0].lon);
+  }
+  q.onkeydown = e => { if (e.key === "Enter") buscar(); };
+  body.append(el("div", { className: "bar" }, q, el("button", { textContent: "Buscar", onclick: buscar }),
+    el("button", { textContent: "📍 Mi ubicación", onclick: () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ir(p.coords.latitude, p.coords.longitude, .02), () => aviso("No se pudo obtener tu ubicación")) : aviso("No disponible") })), res, marco);
+  ir(...store.get("lugar", [13.6929, -89.2182]));
+}};
+
+/* ========== EXTRAS / EASTER EGGS ========== */
+let audioCtx;
+function nota(frec, dur = .5) {
+  audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+  audioCtx.resume();
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = "triangle"; o.frequency.value = frec;
+  g.gain.setValueAtTime(.25, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + dur);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + dur);
+}
+APPS.piano = { name: "Piano", icon: "🎹", w: 520, h: 300, init(body) {
+  const teclas = "asdfghjk", frec = [261.6, 293.7, 329.6, 349.2, 392, 440, 493.9, 523.3];
+  const caja = el("div", { className: "piano", tabIndex: 0 });
+  const tocar = i => { nota(frec[i]); const b = caja.children[i]; b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 150); };
+  [...teclas].forEach((t, i) => caja.append(el("button", { textContent: t.toUpperCase(), onpointerdown: () => tocar(i) })));
+  caja.onkeydown = e => { const i = teclas.indexOf(e.key.toLowerCase()); if (i >= 0 && e.key.length === 1 && !e.repeat) tocar(i); };
+  body.append(el("p", { className: "pad muted", textContent: "Toca con el ratón o con las teclas A S D F G H J K." }), caja);
+  setTimeout(() => caja.focus(), 50);
+}};
+APPS.teclado = { name: "Probar teclado", icon: "⌨️", w: 420, h: 320, init(body) {
+  const ult = el("div", { className: "big", textContent: "Pulsa una tecla" }), det = el("div", { className: "muted" });
+  const campo = el("input", { placeholder: "Escribe aquí para probar" });
+  campo.style.width = "100%";
+  campo.onkeydown = e => { ult.textContent = e.key === " " ? "Espacio" : e.key; det.textContent = "Código: " + e.code; };
+  body.append(el("div", { className: "pad" }, campo, ult, det));
+  setTimeout(() => campo.focus(), 50);
+}};
+APPS.lluvia = { name: "Lluvia de código", icon: "🌧️", w: 560, h: 400, init(body) {
+  const c = el("canvas"); c.style.cssText = "width:100%;height:100%;background:#000;display:block"; body.append(c);
+  const g = c.getContext("2d"); let gotas = [];
+  const id = setInterval(() => {
+    if (c.width !== c.clientWidth || c.height !== c.clientHeight) { c.width = c.clientWidth; c.height = c.clientHeight; gotas = Array.from({ length: Math.ceil(c.width / 14) }, () => Math.random() * 30 | 0); }
+    g.fillStyle = "#0002"; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#3f6"; g.font = "14px monospace";
+    gotas.forEach((y, i) => { g.fillText("LUKS01<>{}$#"[Math.random() * 12 | 0], i * 14, y * 14); gotas[i] = y * 14 > c.height && Math.random() > .97 ? 0 : y + 1; });
+  }, 60);
+  return () => clearInterval(id);
+}};
+APPS.bola = { name: "Bola de respuestas", icon: "🔮", w: 360, h: 340, init(body) {
+  const r = el("div", { className: "big", textContent: "Piensa tu pregunta" });
+  const bola = el("button", { textContent: "🔮" }); bola.style.cssText = "font-size:90px;border:0;background:none";
+  const R = ["Sí, sin duda", "Mejor no", "Pregunta mañana", "Todo apunta a que sí", "Las señales son confusas", "Ni lo sueñes", "Muy probable", "Reinicia y vuelve a preguntar"];
+  bola.onclick = () => { r.textContent = R[Math.random() * R.length | 0]; nota(500, .3); };
+  const p = el("div", { className: "pad" }, bola, r); p.style.textAlign = "center"; body.append(p);
+}};
+APPS.cofre = { name: "El cofre secreto", icon: "🏴‍☠️", w: 420, h: 320, oculta: true, init(body) {
+  const p = el("div", { className: "pad" }, el("h2", { textContent: `¡Lo encontraste, ${cfg.nombre}!` }), el("p", { textContent: "Este cofre solo aparece para quien curiosea." }),
+    el("button", { textContent: "🎉 Celebrar", onclick: () => fiesta() }),
+    el("p", { textContent: "Secreto del cofre: escribe com.system_code.open en la Terminal para ver el código de todo el sistema." }),
+    el("p", { className: "muted", textContent: "¿Ya probaste el código Konami (↑↑↓↓←→←→ B A), o los comandos 'cafe' y 'sudo'?" }));
+  body.append(p);
+}};
+function fiesta() {
+  document.body.classList.add("fiesta");
+  for (let i = 0; i < 60; i++) {
+    const c = el("div", { className: "confeti", textContent: ["🎉", "✨", "🎊", "⭐"][i % 4] });
+    c.style.left = Math.random() * 100 + "vw"; c.style.animationDelay = Math.random() * 2 + "s";
+    document.body.append(c); setTimeout(() => c.remove(), 5200);
+  }
+  [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => nota(f, .3), i * 140));
+  clearTimeout(fiesta.t); fiesta.t = setTimeout(() => document.body.classList.remove("fiesta"), 6000);
+}
+let secreto = store.get("secreto", false);
+function desbloquear() {
+  secreto = true; store.set("secreto", true);
+  if (!escritorio.includes("cofre")) { escritorio.push("cofre"); store.set("escritorio", escritorio); }
+  pintarIconos(); pintarLanzador(); fiesta(); aviso("🏴‍☠️ Has desbloqueado el cofre secreto");
+  return "Cofre desbloqueado.";
+}
+
+/* ========== MENÚ CONTEXTUAL ========== */
+function menuCtx(x, y, opciones) {
+  const m = $("#ctx");
+  m.replaceChildren(...opciones.map(o => o instanceof Node ? o : el("button", { textContent: o[0], onclick: () => { m.style.display = "none"; o[1](); } })));
+  m.style.display = "block";
+  m.style.left = Math.max(4, Math.min(x, innerWidth - m.offsetWidth - 4)) + "px";
+  m.style.top = Math.max(4, Math.min(y, innerHeight - m.offsetHeight - 4)) + "px";
+}
+
+/* ========== ESCRITORIO, BARRA Y LANZADOR ========== */
+let escritorio = [], fijados = [];
+const visibles = () => Object.keys(APPS).filter(id => !APPS[id].sinLista && (!APPS[id].oculta || secreto));
+function alternar(lista, clave, id) {
+  const i = lista.indexOf(id);
+  i < 0 ? lista.push(id) : lista.splice(i, 1);
+  store.set(clave, lista);
+  pintarIconos(); pintarBarra();
+}
+function opcionesApp(id) {
+  const o = [["↗ Abrir", () => abrir(id)],
+    [fijados.includes(id) ? "📌 Desfijar de la barra" : "📌 Fijar en la barra de tareas", () => alternar(fijados, "fijados", id)],
+    [escritorio.includes(id) ? "🗑 Quitar de la pantalla de inicio" : "➕ Añadir a la pantalla de inicio", () => alternar(escritorio, "escritorio", id)]];
+  o.push(["📁 Mover a carpeta del menú…", () => { const m = $("#ctx"), x = parseInt(m.style.left), y = parseInt(m.style.top); opcionesCarpetaMenu(x, y, id); }]);
+  if (id.startsWith("sitio_")) o.push(["🗑 Eliminar este sitio web", () => eliminarSitio(id)]);
+  if (id.startsWith("prog_")) o.push(["🗑 Desinstalar programa", () => desinstalar(id)]);
+  if (abiertas[id]) o.push(...opcionesMover(id), ["✕ Cerrar ventana", () => abiertas[id].cerrar()]);
+  return o;
+}
+function botonApp(id, hijos, clase) {
+  const a = APPS[id];
+  const b = el("button", { className: clase || "", title: a.name }, ...hijos);
+  b.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); menuCtx(e.clientX, e.clientY, opcionesApp(id)); };
+  return b;
+}
+function pintarIconos() {
+  $("#icons").replaceChildren(...escritorio.filter(id => visibles().includes(id)).map(id => {
+    const b = botonApp(id, [el("b", { textContent: APPS[id].icon }), APPS[id].name], "icon");
+    b.onclick = () => abrir(id);
+    return b;
+  }));
+  const canal = el("button", { className: "icon fijo", title: "Mi canal de YouTube", onclick: () => abrirFuera(CANAL) }, el("b", { textContent: "📺" }), el("span", { textContent: "Mi canal" }));
+  canal.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); menuCtx(e.clientX, e.clientY, [["↗ Abrir mi canal", () => abrirFuera(CANAL)]]); };
+  $("#icons").prepend(canal);
+  const icono = (nombre, dibujo, abrirlo, opciones) => {
+    const b = el("button", { className: "icon archivo", title: nombre, onclick: abrirlo }, dibujo, el("span", { textContent: nombre }));
+    b.oncontextmenu = e => { e.preventDefault(); e.stopPropagation(); menuCtx(e.clientX, e.clientY, opciones()); };
+    $("#icons").append(b);
+  };
+  LIB.filter(f => f.inicio).forEach(f => {
+    const t = tipoDe(f);
+    const dibujo = t === "imagen" ? el("img", { src: f.url, alt: "", draggable: false }) : el("b", { textContent: { video: "🎬", audio: "🎵", pdf: "📕", texto: "📄" }[t] || "📦" });
+    icono(f.name, dibujo, () => abrir("archivos", f.id), () => opcionesArchivo(f));
+  });
+  carpetasInicio.filter(d => LIB.some(f => enCarpeta(f, d))).forEach(d => icono(d, el("b", { textContent: "📁" }), () => abrir("archivos", "dir:" + d), () => opcionesCarpeta(d)));
+  textosInicio.filter(n => Object.hasOwn(fs, n)).forEach(n => icono(n, el("b", { textContent: "📄" }), () => abrir("notas", n), () => [
+    ["↗ Abrir", () => abrir("notas", n)], ["➖ Quitar de la pantalla de inicio", () => alternarTexto(n)], ["⬇ Descargar", () => descargar(n, fs[n])],
+    ["🗑 Eliminar archivo", () => { if (confirm(`¿Eliminar "${n}"?`)) { delete fs[n]; alternarTexto(n); guardarFS(); } }]]));
+}
+function pintarBarra() {
+  const ids = [...fijados.filter(id => visibles().includes(id)), ...Object.keys(abiertas).filter(id => !fijados.includes(id) && +abiertas[id].nodo.dataset.mesa === mesas.actual)];
+  $("#tasks").replaceChildren(...ids.map(id => {
+    const w = abiertas[id];
+    const activa = w && !w.nodo.classList.contains("fuera") && w.nodo.classList.contains("activa") && !w.nodo.classList.contains("min");
+    const b = botonApp(id, [APPS[id].icon], (w ? "abierta " : "") + (activa ? "on" : ""));
+    b.onclick = () => { if (activa) { w.nodo.classList.add("min"); pintarBarra(); } else abrir(id); };
+    return b;
+  }));
+}
+/* ========== GADGETS (estilo Windows 7) ========== */
+const TIPOS = { consejos: ["💡", "Consejos"], reloj: ["🕒", "Reloj"], calendario: ["📆", "Calendario"], nota: ["📌", "Nota"], monitor: ["📊", "Monitor"], fotos: ["🖼️", "Fotos"], contador: ["🔢", "Contador"], clima: ["⛅", "Clima"] };
+const CONSEJOS = ["Haz clic derecho en el escritorio para añadir gadgets.", "Clic derecho en una app para fijarla en la barra.", "Doble clic en el título de una ventana la maximiza.", "Arrastra archivos a la app Archivos.", "En la terminal, escribe 'ayuda'.", "Hay un cofre escondido. Prueba a escribir mi sistema en el escritorio: l-u-k-s.", "Los clásicos de los videojuegos tienen un código de flechas…", "Puedes cambiar el fondo en Ajustes."];
+const guardados = store.get("gadgets", null) || store.get("widgets", null) || [{ tipo: "consejos", color: "#3b5bdb", x: -220, y: 110 }];
+let gadgets = guardados.map(w => ({ ...w, tipo: w.tipo === "fecha" ? "calendario" : w.tipo })).filter(w => TIPOS[w.tipo]);
+const guardarG = () => store.set("gadgets", gadgets);
+function contenidoGadget(w, cont) {
+  if (w.tipo === "clima") {
+    const info = el("div", { textContent: "Buscando tu ubicación…" });
+    let vivo = true, turno = 0;
+    const icono = c => c === 0 ? "☀️" : c <= 2 ? "🌤️" : c === 3 ? "☁️" : c <= 48 ? "🌫️" : c <= 67 ? "🌧️" : c <= 77 ? "❄️" : c <= 82 ? "🌦️" : c <= 86 ? "🌨️" : "⛈️";
+    async function pintar() {
+      const l = w.lugar, mio = ++turno;
+      try {
+        const r = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${l.lat}&longitude=${l.lon}&current=temperature_2m,relative_humidity_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`)).json();
+        if (!vivo || mio !== turno) return;
+        const a = r.current;
+        info.replaceChildren(el("div", { className: "big", textContent: `${icono(a.weather_code)} ${Math.round(a.temperature_2m)}°C` }),
+          el("div", { textContent: l.nombre }),
+          el("small", { textContent: `Máx ${Math.round(r.daily.temperature_2m_max[0])}° · Mín ${Math.round(r.daily.temperature_2m_min[0])}° · Humedad ${a.relative_humidity_2m}%` }));
+      } catch { if (vivo && mio === turno) info.textContent = "No se pudo consultar el clima"; }
+    }
+    const usar = l => { w.lugar = l; guardarG(); pintar(); };
+    const porDefecto = () => { if (!w.lugar) usar({ lat: 13.6929, lon: -89.2182, nombre: "San Salvador (predeterminado)" }); };
+    const ubicar = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => vivo && usar({ lat: p.coords.latitude, lon: p.coords.longitude, nombre: "Tu ubicación" }), porDefecto, { timeout: 8000 }) : porDefecto();
+    const ciudad = async () => {
+      const t = prompt("Ciudad:")?.trim(); if (!t) return;
+      try {
+        const x = (await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=es&name=" + encodeURIComponent(t))).json()).results?.[0];
+        x ? usar({ lat: x.latitude, lon: x.longitude, nombre: x.name + ", " + x.country }) : aviso("Ciudad no encontrada");
+      } catch { aviso("Sin conexión"); }
+    };
+    cont.append(info, el("button", { textContent: "📍", title: "Usar mi ubicación", onclick: ubicar }), " ", el("button", { textContent: "Ciudad", onclick: ciudad }));
+    w.lugar ? pintar() : ubicar();
+    const id = setInterval(() => w.lugar && pintar(), 900000);
+    return () => { vivo = false; clearInterval(id); };
+  }
+  if (w.tipo === "consejos") {
+    let i = Math.random() * CONSEJOS.length | 0;
+    const globo = el("div", { className: "globo", textContent: CONSEJOS[i], title: "Siguiente consejo" });
+    const foco = el("div", { className: "foco" });
+    foco.innerHTML = '<svg width="70" height="84" viewBox="0 0 70 84" aria-label="Foquito"><path d="M35 4C18 4 8 17 8 31c0 12 11 17 13 29h28c2-12 13-17 13-29C62 17 52 4 35 4z" fill="#ffd43b" stroke="#fff" stroke-width="2"/><g class="ojo" fill="#222"><circle cx="26" cy="31" r="4"/><circle cx="44" cy="31" r="4"/></g><path d="M27 43q8 7 16 0" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/><path d="M23 65h24M24 71h22M29 78h12" stroke="#ced4da" stroke-width="5" stroke-linecap="round"/></svg>';
+    const sig = () => { i = (i + 1) % CONSEJOS.length; globo.textContent = CONSEJOS[i]; };
+    globo.onclick = foco.onclick = sig;
+    cont.append(globo, foco);
+  }
+  if (w.tipo === "reloj") {
+    cont.innerHTML = '<svg class="g-ana" viewBox="0 0 100 100" width="150"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#333" stroke-width="3"/><path d="M50 7v7M50 86v7M7 50h7M86 50h7" stroke="#333" stroke-width="3"/><line class="hh" x1="50" y1="50" x2="50" y2="28" stroke="#222" stroke-width="4"/><line class="mm" x1="50" y1="50" x2="50" y2="17" stroke="#222" stroke-width="2.5"/><line class="ss" x1="50" y1="56" x2="50" y2="13" stroke="#e5484d" stroke-width="1"/><circle cx="50" cy="50" r="3" fill="#222"/></svg>';
+  }
+  if (w.tipo === "calendario") {
+    const d = new Date(), a = d.getFullYear(), m = d.getMonth();
+    const rej = el("div", { className: "cal" }, ..."LMXJVSD".split("").map(x => el("b", { textContent: x })));
+    for (let i = (new Date(a, m, 1).getDay() + 6) % 7; i > 0; i--) rej.append(el("span"));
+    for (let n = 1; n <= new Date(a, m + 1, 0).getDate(); n++) rej.append(el("span", { textContent: n, className: n === d.getDate() ? "hoy" : "" }));
+    cont.append(el("b", { textContent: d.toLocaleDateString("es", { month: "long", year: "numeric" }) }), rej);
+  }
+  if (w.tipo === "nota") { const t = el("textarea", { value: w.texto || "", placeholder: "Escribe tu nota…", oninput: () => { w.texto = t.value; guardarG(); } }); cont.append(t); }
+  if (w.tipo === "monitor") cont.append(el("div", { className: "g-mon" }));
+  if (w.tipo === "contador") {
+    const n = el("div", { className: "big", textContent: w.n || 0 });
+    const cambiar = d => { n.textContent = w.n = (w.n || 0) + d; guardarG(); };
+    cont.append(n, el("button", { textContent: "−", onclick: () => cambiar(-1) }), " ", el("button", { textContent: "+", onclick: () => cambiar(1) }));
+  }
+  if (w.tipo === "fotos") {
+    let i = 0;
+    const pintar = () => {
+      const l = LIB.filter(f => tipoDe(f) === "imagen");
+      cont.replaceChildren(l.length ? el("img", { className: "foto", src: l[i++ % l.length].url, alt: "", draggable: false }) : botonCargar("Elegir fotos", "image/*"));
+    };
+    pintar(); oyentes.add(pintar);
+    const id = setInterval(() => { if (LIB.some(f => tipoDe(f) === "imagen")) pintar(); }, 5000);
+    return () => { clearInterval(id); oyentes.delete(pintar); };
+  }
+}
+function pintarGadget(w) {
+  const desk = $("#desk");
+  const caja = el("div", { className: "gadget" }), fondo = el("div", { className: "fondo" }), cont = el("div");
+  const estilo = () => {
+    fondo.style.backgroundColor = w.color;
+    fondo.style.opacity = w.op || .92;
+    caja.style.width = (w.ancho || 190) + "px";
+  };
+  estilo(); caja.style.isolation = "isolate";
+  const limpiar = contenidoGadget(w, cont);
+  const quitar = () => { limpiar && limpiar(); gadgets = gadgets.filter(o => o !== w); caja.remove(); guardarG(); };
+  const opciones = (x, y) => {
+    const col = el("input", { type: "color", value: w.color, oninput: () => { w.color = col.value; estilo(); guardarG(); } });
+    const op = el("input", { type: "range", min: .25, max: 1, step: .05, value: w.op || .92, oninput: () => { w.op = +op.value; estilo(); guardarG(); } });
+    const tam = a => () => { w.ancho = a; estilo(); guardarG(); };
+    menuCtx(x, y, [el("div", { className: "fila" }, "Color", col), el("div", { className: "fila" }, "Opacidad", op),
+      ["Tamaño pequeño", tam(160)], ["Tamaño mediano", tam(190)], ["Tamaño grande", tam(250)], ["✕ Quitar gadget", quitar]]);
+  };
+  const puntos = el("button", { textContent: "⋮", title: "Opciones", onclick: () => { const r = puntos.getBoundingClientRect(); opciones(r.left, r.bottom + 2); } });
+  caja.append(fondo, el("div", { className: "ctl" }, puntos, el("button", { textContent: "✕", title: "Quitar", onclick: quitar })), cont);
+  caja.oncontextmenu = e => { if (e.target.closest("textarea")) return; e.preventDefault(); e.stopPropagation(); opciones(e.clientX, e.clientY); };
+  const x = w.x < 0 ? desk.clientWidth + w.x : w.x;
+  caja.style.left = Math.max(0, Math.min(x, desk.clientWidth - (w.ancho || 190))) + "px";
+  caja.style.top = Math.max(0, Math.min(w.y, desk.clientHeight - 80)) + "px";
+  caja.dataset.mesa = w.mesa || 0;
+  caja.classList.toggle("fuera", +caja.dataset.mesa !== mesas.actual);
+  desk.append(caja);
+  caja.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.target.closest("button,input,textarea,.globo,.foco")) return;
+    const dx = e.clientX - caja.offsetLeft, dy = e.clientY - caja.offsetTop;
+    caja.setPointerCapture(e.pointerId);
+    const mover = ev => {
+      caja.style.left = Math.max(0, Math.min(ev.clientX - dx, desk.clientWidth - caja.offsetWidth)) + "px";
+      caja.style.top = Math.max(0, Math.min(ev.clientY - dy, desk.clientHeight - 40)) + "px";
+    };
+    const fin = () => { caja.removeEventListener("pointermove", mover); w.x = caja.offsetLeft; w.y = caja.offsetTop; guardarG(); };
+    caja.addEventListener("pointermove", mover);
+    caja.addEventListener("pointerup", fin, { once: true });
+    caja.addEventListener("pointercancel", fin, { once: true });
+  });
+}
+function galeriaGadgets(x, y) {
+  $("#galeriaG")?.remove();
+  const caja = el("div", { id: "galeriaG" });
+  const rej = el("div", { className: "rej" }, ...Object.entries(TIPOS).map(([tipo, [ic, n]]) => el("button", { onclick: () => {
+    const k = gadgets.length % 5;
+    const w = { tipo, mesa: mesas.actual, color: ["#2563eb", "#059669", "#7c3aed", "#db2777", "#b45309"][k], x: x + k * 12, y: y + k * 12 };
+    gadgets.push(w); guardarG(); pintarGadget(w); tick(); caja.remove();
+  } }, el("b", { textContent: ic }), n)));
+  caja.append(el("b", { textContent: "Gadgets" }), rej, el("button", { textContent: "Cerrar", onclick: () => caja.remove() }));
+  document.body.append(caja);
+}
+setInterval(() => {
+  $$(".g-mon").forEach(n => {
+    const m = performance.memory;
+    n.textContent = [`Núcleos: ${navigator.hardwareConcurrency || "?"}`, m ? `Memoria de la página: ${(m.usedJSHeapSize / 1048576).toFixed(0)} MB` : "Memoria: no disponible", `Ventanas abiertas: ${Object.keys(abiertas).length}`, navigator.onLine ? "🟢 En línea" : "🔴 Sin conexión"].join("\n");
+    n.style.whiteSpace = "pre-line";
+  });
+}, 1000);
+function manecillas() {
+  const d = new Date(), g = (sel, a) => $$(".g-ana " + sel).forEach(n => n.setAttribute("transform", `rotate(${a} 50 50)`));
+  g(".hh", (d.getHours() % 12) * 30 + d.getMinutes() / 2); g(".mm", d.getMinutes() * 6); g(".ss", d.getSeconds() * 6);
+}
+setInterval(manecillas, 1000);
+
+/* ========== GUARDADO DE SESIÓN Y COPIAS ========== */
+let borrando = false;
+function guardarSesion() {
+  if (borrando) return;
+  const lista = Object.entries(abiertas).sort((a, b) => a[1].nodo.style.zIndex - b[1].nodo.style.zIndex).map(([id, { nodo }]) => {
+    const { left, top, width, height } = nodo.style;
+    return { id, mesa: +nodo.dataset.mesa, left, top, width: nodo.offsetWidth && !nodo.classList.contains("max") ? nodo.offsetWidth + "px" : width, height: nodo.offsetHeight && !nodo.classList.contains("max") ? nodo.offsetHeight + "px" : height, max: nodo.classList.contains("max"), min: nodo.classList.contains("min") };
+  });
+  store.set("sesion", lista);
+}
+function restaurarSesion() {
+  restaurando = true;
+  for (const v of store.get("sesion", [])) {
+    if (!visibles().includes(v.id) || v.id === "camara" || v.id.startsWith("prog_")) continue; // la cámara no se enciende sola
+    abrir(v.id);
+    const n = abiertas[v.id].nodo;
+    Object.assign(n.style, { left: v.left, top: v.top, width: v.width, height: v.height });
+    n.classList.toggle("max", v.max); n.classList.toggle("min", v.min);
+    n.dataset.mesa = Math.min(v.mesa || 0, mesas.total - 1);
+  }
+  restaurando = false;
+  verMesa(mesas.actual);
+}
+async function borrarTodo() {
+  borrando = true;
+  try { Object.keys(localStorage).filter(k => k.startsWith("luks_")).forEach(k => localStorage.removeItem(k)); } catch {}
+  try { await bd("files", "readwrite", t => t.clear()); await bd("kv", "readwrite", t => t.clear()); } catch {}
+}
+const aDataURL = blob => new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = mal; r.readAsDataURL(blob); });
+async function exportarCopia() {
+  try {
+    guardarSesion();
+    const ls = {};
+    Object.keys(localStorage).filter(k => k.startsWith("luks_")).forEach(k => ls[k] = localStorage.getItem(k));
+    const files = [];
+    for (const f of LIB) files.push({ name: f.name, type: f.type, inicio: f.inicio, ruta: f.ruta, data: await aDataURL(f.file) });
+    const dibujo = await bd("kv", "readonly", t => t.get("paint"));
+    descargar("LuksOS-copia.json", JSON.stringify({ luksos: 1, ls, files, paint: dibujo ? await aDataURL(dibujo) : null }), "application/json");
+  } catch { aviso("No se pudo crear la copia (¿archivos demasiado grandes?)"); }
+}
+async function importarCopia(archivo) {
+  try {
+    const c = JSON.parse(await archivo.text());
+    if (c.luksos !== 1) throw Error();
+    if (!confirm("Esto reemplaza todo lo actual. Restaura solo copias creadas por ti. ¿Continuar?")) return;
+    const aBlob = async d => { if (!d.startsWith("data:")) throw Error(); return (await fetch(d)).blob(); };
+    const files = [];
+    for (const f of c.files) files.push({ id: nuevoId(), name: f.name, type: f.type, inicio: !!f.inicio, ruta: f.ruta || "", blob: await aBlob(f.data) });
+    const dibujo = c.paint ? await aBlob(c.paint) : null;
+    await borrarTodo();
+    for (const [k, v] of Object.entries(c.ls)) if (k.startsWith("luks_")) localStorage.setItem(k, v);
+    for (const f of files) await bd("files", "readwrite", t => t.put(f));
+    if (dibujo) await bd("kv", "readwrite", t => t.put(dibujo, "paint"));
+    location.reload();
+  } catch { aviso("No se pudo restaurar: el archivo no es una copia válida o no hay espacio"); }
+}
+
+/* ========== SITIOS WEB COMO PROGRAMAS ========== */
+const CANAL = "https://www.youtube.com/@Luks2153-of";
+const GOOGLE = "https://www.google.com/webhp?igu=1";
+/* Convierte enlaces de Google y de vídeos de YouTube a su versión que permite mostrarse aquí */
+function adaptarURL(u) {
+  try {
+    const x = new URL(u), h = x.hostname.replace(/^(www|m)\./, "");
+    const id = h === "youtu.be" ? x.pathname.slice(1) : h === "youtube.com" && x.pathname === "/watch" ? x.searchParams.get("v") : h === "youtube.com" && x.pathname.startsWith("/shorts/") ? x.pathname.split("/")[2] : null;
+    if (id && /^[\w-]{6,}$/.test(id)) return "https://www.youtube.com/embed/" + id;
+    if (h === "google.com" && x.pathname === "/") return GOOGLE;
+  } catch {}
+  return u;
+}
+function marcoWeb(src) {
+  const f = el("iframe", { src, allow: "autoplay; encrypted-media; fullscreen; picture-in-picture", referrerPolicy: "strict-origin-when-cross-origin" });
+  f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation");
+  f.setAttribute("allowfullscreen", "");
+  f.style.cssText = "flex:1;width:100%;border:0;background:#fff";
+  return f;
+}
+const abrirFuera = u => window.open(u, "_blank", "noopener");
+function appWeb(name, icon, url) {
+  return { name, icon, w: 820, h: 520, init(body) {
+    const marco = marcoWeb(adaptarURL(url));
+    body.append(el("div", { className: "bar" }, el("button", { textContent: "🏠 Inicio", onclick: () => marco.src = adaptarURL(url) }), el("span", { className: "grow muted", textContent: "¿En blanco o rechaza la conexión? Ábrelo con ↗" }), el("button", { textContent: "↗ Pestaña real", onclick: () => abrirFuera(url) })), marco);
+  } };
+}
+APPS.google = appWeb("Google", "🔎", GOOGLE);
+APPS.youtube = { name: "YouTube", icon: "▶️", w: 820, h: 540, init(body) {
+  const marco = marcoWeb("https://www.youtube.com/");
+  const q = el("input", { className: "grow", placeholder: "Pega el enlace de un vídeo, o escribe para buscar" });
+  const ir = () => {
+    const t = q.value.trim(); if (!t) return;
+    const u = adaptarURL(t);
+    if (u.includes("/embed/")) marco.src = u;
+    else abrirFuera("https://www.youtube.com/results?search_query=" + encodeURIComponent(t));
+  };
+  q.onkeydown = e => { if (e.key === "Enter") ir(); };
+  body.append(el("div", { className: "bar" }, el("button", { textContent: "🏠", onclick: () => marco.src = "https://www.youtube.com/" }), q, el("button", { textContent: "Ir", onclick: ir }), el("button", { textContent: "↗", title: "Abrir en pestaña real", onclick: () => abrirFuera("https://www.youtube.com/") })),
+    el("div", { className: "bar muted", textContent: location.protocol === "file:" ? "Para ver vídeos aquí, abre el sistema desde http://localhost (con doble clic YouTube muestra el error 153)." : "Si la portada no carga, pega el enlace de un vídeo o usa ↗." }), marco);
+} };
+
+let sitios = store.get("sitios", []);
+const registrarSitio = s => APPS[s.id] = appWeb(s.nombre, s.icono || "🌐", s.url);
+function añadirSitio(urlInicial = "", nombreInicial = "") {
+  let url = prompt("Dirección del sitio web:", urlInicial || "https://")?.trim();
+  if (!url || url === "https://") return;
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  let host; try { host = new URL(url).hostname.replace(/^www\./, ""); } catch { return aviso("Dirección no válida"); }
+  const nombre = prompt("Nombre del acceso:", nombreInicial || host)?.trim();
+  if (!nombre) return;
+  const s = { id: "sitio_" + nuevoId(), nombre, url };
+  sitios.push(s); store.set("sitios", sitios); registrarSitio(s);
+  escritorio.push(s.id); store.set("escritorio", escritorio);
+  pintarIconos(); pintarLanzador(); aviso(nombre + " añadido a la pantalla de inicio");
+}
+function eliminarSitio(id) {
+  abiertas[id]?.cerrar();
+  sitios = sitios.filter(s => s.id !== id); store.set("sitios", sitios);
+  escritorio = escritorio.filter(x => x !== id); store.set("escritorio", escritorio);
+  fijados = fijados.filter(x => x !== id); store.set("fijados", fijados);
+  delete APPS[id];
+  pintarIconos(); pintarBarra(); pintarLanzador();
+}
+
+/* ========== CARPETAS ========== */
+let carpetasInicio = store.get("carpetasInicio", []);
+const enCarpeta = (f, dir) => f.ruta === dir || f.ruta.startsWith(dir + "/");
+function alternarCarpeta(dir) {
+  carpetasInicio = carpetasInicio.includes(dir) ? carpetasInicio.filter(x => x !== dir) : [...carpetasInicio, dir];
+  store.set("carpetasInicio", carpetasInicio); avisar();
+}
+function opcionesCarpeta(dir) {
+  return [["↗ Abrir", () => abrir("archivos", "dir:" + dir)],
+    [carpetasInicio.includes(dir) ? "➖ Quitar de la pantalla de inicio" : "➕ Poner en la pantalla de inicio", () => alternarCarpeta(dir)],
+    ["🗑 Eliminar carpeta", async () => {
+      const dentro = LIB.filter(f => enCarpeta(f, dir));
+      if (!confirm(`¿Eliminar la carpeta "${dir}" y sus ${dentro.length} archivos de [Luks]OS?`)) return;
+      carpetasInicio = carpetasInicio.filter(x => x !== dir && !x.startsWith(dir + "/")); store.set("carpetasInicio", carpetasInicio);
+      for (const f of dentro) await borrarArchivo(f);
+      avisar();
+    }]];
+}
+function cargarCarpeta(files, alInicio) {
+  if (!files.length) return aviso("La carpeta está vacía");
+  const raices = [...new Set([...files].map(f => (f.ruta || f.webkitRelativePath || "").split("/")[0]).filter(Boolean))];
+  addFiles(files);
+  if (alInicio) raices.forEach(r => { if (!carpetasInicio.includes(r)) alternarCarpeta(r); });
+  aviso(`Cargados ${files.length} archivos`);
+}
+function elegirCarpeta(alInicio) {
+  const i = el("input", { type: "file" });
+  i.webkitdirectory = true;
+  i.onchange = () => cargarCarpeta([...i.files], alInicio);
+  i.click();
+}
+/* Archivos y carpetas arrastrados desde el equipo */
+async function soltados(dt, alInicio) {
+  const entradas = [...dt.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean);
+  const planos = [...dt.files];
+  if (!entradas.some(e => e.isDirectory)) return addFiles(planos, alInicio);
+  const sueltos = [], deCarpeta = [];
+  async function leer(e, ruta) {
+    if (e.isFile) {
+      const f = await new Promise((ok, mal) => e.file(ok, mal));
+      f.ruta = ruta; (ruta ? deCarpeta : sueltos).push(f);
+    } else {
+      const lector = e.createReader(), dir = ruta ? ruta + "/" + e.name : e.name;
+      let lote;
+      do { lote = await new Promise((ok, mal) => lector.readEntries(ok, mal)); for (const h of lote) await leer(h, dir); } while (lote.length);
+    }
+  }
+  try { for (const e of entradas) await leer(e, ""); } catch { aviso("No se pudo leer toda la carpeta"); }
+  if (sueltos.length) addFiles(sueltos, alInicio);
+  if (deCarpeta.length) cargarCarpeta(deCarpeta, alInicio);
+}
+
+/* ========== ESCRITORIOS VIRTUALES ========== */
+const mesas = store.get("mesas", { total: 1, actual: 0 });
+function verMesa(i) {
+  mesas.actual = Math.max(0, Math.min(i, mesas.total - 1)); store.set("mesas", mesas);
+  $$(".win,.gadget").forEach(n => n.classList.toggle("fuera", +(n.dataset.mesa || 0) !== mesas.actual));
+  $("#mesas").replaceChildren(...Array.from({ length: mesas.total }, (_, k) => {
+    const b = el("button", { textContent: k + 1, title: "Escritorio " + (k + 1) + " (clic derecho para eliminar)", className: k === mesas.actual ? "on" : "", onclick: () => verMesa(k) });
+    b.oncontextmenu = e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, mesas.total > 1 ? [["🗑 Eliminar escritorio " + (k + 1), () => quitarMesa(k)]] : [["➕ Nuevo escritorio", nuevaMesa]]); };
+    return b;
+  }), el("button", { textContent: "+", title: "Nuevo escritorio", onclick: nuevaMesa }));
+  pintarBarra();
+}
+function nuevaMesa() {
+  if (mesas.total >= 6) return aviso("Máximo 6 escritorios");
+  mesas.total++; verMesa(mesas.total - 1);
+}
+function quitarMesa(k) {
+  if (mesas.total < 2) return;
+  const bajar = n => n > k || (n === k && k > 0) ? n - 1 : n;
+  $$(".win,.gadget").forEach(n => n.dataset.mesa = bajar(+(n.dataset.mesa || 0)));
+  gadgets.forEach(g => g.mesa = bajar(g.mesa || 0)); guardarG();
+  mesas.total--; verMesa(bajar(mesas.actual));
+}
+function opcionesMover(id) {
+  return Array.from({ length: mesas.total }, (_, k) => k).filter(k => k !== +abiertas[id].nodo.dataset.mesa)
+    .map(k => ["⇄ Mover al escritorio " + (k + 1), () => { abiertas[id].nodo.dataset.mesa = k; verMesa(mesas.actual); }]);
+}
+
+/* ========== NUBE: Google Drive, OneDrive, Dropbox, Box ========== */
+const enc = encodeURIComponent;
+async function pedirAPI(url, token, extra = {}) {
+  const r = await fetch(url, { ...extra, headers: { Authorization: "Bearer " + token, ...extra.headers } });
+  if (!r.ok) throw Error(r.status === 401 ? "la sesión venció, vuelve a conectar" : "el servicio respondió " + r.status);
+  return r;
+}
+const NUBES = {
+  drive: { nombre: "Google Drive", web: "https://drive.google.com", consola: "https://console.cloud.google.com/apis/credentials",
+    pasos: "Activa la API de Drive, crea un ID de cliente OAuth de tipo Aplicación web, pon la dirección de abajo como origen y URI de redirección, y añádete como usuario de prueba.",
+    auth: "https://accounts.google.com/o/oauth2/v2/auth", scope: "https://www.googleapis.com/auth/drive.readonly", raiz: "root",
+    async listar(t, dir) {
+      const r = await (await pedirAPI(`https://www.googleapis.com/drive/v3/files?pageSize=200&orderBy=folder,name&fields=files(id,name,mimeType)&q=${enc(`'${dir}' in parents and trashed=false`)}`, t)).json();
+      return r.files.map(f => ({ nombre: f.name, id: f.id, carpeta: f.mimeType === "application/vnd.google-apps.folder", mime: f.mimeType }));
+    },
+    async bajar(t, x) {
+      const g = x.mime.startsWith("application/vnd.google-apps");
+      const b = await (await pedirAPI(`https://www.googleapis.com/drive/v3/files/${enc(x.id)}` + (g ? "/export?mimeType=application/pdf" : "?alt=media"), t)).blob();
+      return new File([b], g ? x.nombre + ".pdf" : x.nombre, { type: b.type });
+    } },
+  onedrive: { nombre: "OneDrive", web: "https://onedrive.live.com", consola: "https://entra.microsoft.com",
+    pasos: "Registra una aplicación que admita cuentas personales y añade la dirección de abajo como URI de redirección de tipo SPA.",
+    auth: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize", token: "https://login.microsoftonline.com/common/oauth2/v2.0/token", scope: "Files.Read", raiz: "",
+    async listar(t, dir) {
+      const r = await (await pedirAPI(`https://graph.microsoft.com/v1.0/me/drive/${dir ? "items/" + enc(dir) : "root"}/children?$top=200`, t)).json();
+      return r.value.map(f => ({ nombre: f.name, id: f.id, carpeta: !!f.folder, url: f["@microsoft.graph.downloadUrl"] }));
+    },
+    async bajar(t, x) {
+      if (!x.url) throw Error("este elemento no se puede descargar");
+      const r = await fetch(x.url); if (!r.ok) throw Error("el servicio respondió " + r.status);
+      const b = await r.blob(); return new File([b], x.nombre, { type: b.type });
+    } },
+  dropbox: { nombre: "Dropbox", web: "https://www.dropbox.com/home", consola: "https://www.dropbox.com/developers/apps",
+    pasos: "Crea una app, activa los permisos files.metadata.read y files.content.read, y añade la dirección de abajo como Redirect URI. Usa la App key como ID.",
+    auth: "https://www.dropbox.com/oauth2/authorize", token: "https://api.dropboxapi.com/oauth2/token", scope: "files.metadata.read files.content.read", raiz: "",
+    async listar(t, dir) {
+      const r = await (await pedirAPI("https://api.dropboxapi.com/2/files/list_folder", t, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: dir }) })).json();
+      return r.entries.map(f => ({ nombre: f.name, id: f.path_lower, carpeta: f[".tag"] === "folder" }));
+    },
+    async bajar(t, x) {
+      const arg = JSON.stringify({ path: x.id }).replace(/[\u007f-\uffff]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+      const b = await (await pedirAPI("https://content.dropboxapi.com/2/files/download", t, { method: "POST", headers: { "Dropbox-API-Arg": arg } })).blob();
+      return new File([b], x.nombre);
+    } },
+  box: { nombre: "Box", web: "https://app.box.com", consola: "https://app.box.com/developers/console", manual: true, raiz: "0",
+    pasos: "Box no permite iniciar sesión de forma segura solo con el navegador. Crea una app, añade el origen de abajo en CORS y pega aquí un Developer Token (dura 60 minutos).",
+    async listar(t, dir) {
+      const r = await (await pedirAPI(`https://api.box.com/2.0/folders/${enc(dir)}/items?limit=200`, t)).json();
+      return r.entries.map(f => ({ nombre: f.name, id: f.id, carpeta: f.type === "folder" }));
+    },
+    async bajar(t, x) {
+      const b = await (await pedirAPI(`https://api.box.com/2.0/files/${enc(x.id)}/content`, t)).blob();
+      return new File([b], x.nombre);
+    } }
+};
+const fichas = {}; // las sesiones de la nube solo viven mientras la página está abierta
+const aleatorio = () => [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, "0")).join("");
+async function conectarNube(clave, clientId) {
+  const n = NUBES[clave], redirect = location.origin + location.pathname, state = "luks_" + aleatorio(), verificador = aleatorio();
+  const p = new URLSearchParams({ client_id: clientId, redirect_uri: redirect, state, scope: n.scope, response_type: n.token ? "code" : "token" });
+  const ventana = window.open("", "_blank", "width=520,height=650");
+  if (!ventana) throw Error("permite las ventanas emergentes");
+  if (n.token) {
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verificador)));
+    p.set("code_challenge", btoa(String.fromCharCode(...h)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""));
+    p.set("code_challenge_method", "S256");
+  }
+  const canal = new BroadcastChannel("luks_oauth");
+  const espera = new Promise((ok, mal) => {
+    const fin = setTimeout(() => { canal.close(); mal(Error("se agotó el tiempo de espera")); }, 180000);
+    canal.onmessage = e => { if (e.data.state !== state) return; clearTimeout(fin); canal.close(); e.data.error ? mal(Error(e.data.error)) : ok(e.data); };
+  });
+  ventana.location = n.auth + "?" + p;
+  const r = await espera;
+  if (!n.token) return fichas[clave] = r.access_token;
+  const t = await fetch(n.token, { method: "POST", body: new URLSearchParams({ client_id: clientId, redirect_uri: redirect, grant_type: "authorization_code", code: r.code, code_verifier: verificador }) });
+  const j = await t.json();
+  if (!j.access_token) throw Error(j.error_description || "no se recibió el permiso");
+  fichas[clave] = j.access_token;
+}
+function panelNube(clave) {
+  return z => {
+    const n = NUBES[clave], p = el("div", { className: "pad" });
+    z.append(p);
+    const local = location.protocol.startsWith("http");
+    let vivo = true;
+    async function explorar(pila) {
+      p.replaceChildren("Cargando…");
+      try {
+        const lista = await n.listar(fichas[clave], pila.length ? pila[pila.length - 1].id : n.raiz);
+        if (!vivo) return;
+        p.replaceChildren(el("div", { className: "fila" },
+          el("button", { textContent: "← Atrás", onclick: () => explorar(pila.slice(0, -1)) }),
+          el("b", { textContent: [n.nombre, ...pila.map(x => x.nombre)].join(" / ") }),
+          el("button", { textContent: "Desconectar", onclick: () => { delete fichas[clave]; inicio(); } })),
+          el("ul", { className: "lista" }, ...lista.map(x => el("li", { textContent: (x.carpeta ? "📁 " : "📄 ") + x.nombre, title: x.carpeta ? "Abrir" : "Descargar a Archivos", onclick: async () => {
+            if (x.carpeta) return explorar([...pila, x]);
+            try {
+              aviso("Descargando " + x.nombre + "…");
+              const f = await n.bajar(fichas[clave], x); f.ruta = n.nombre; addFiles([f]);
+              aviso("Guardado en Archivos, carpeta " + n.nombre);
+            } catch (e) { aviso("No se pudo descargar: " + e.message); }
+          } }))));
+        if (!lista.length) p.append(el("p", { textContent: "Carpeta vacía." }));
+      } catch (e) { aviso(n.nombre + ": " + e.message); delete fichas[clave]; if (vivo) inicio(); }
+    }
+    function inicio() {
+      const campo = el("input", { className: "grow", type: n.manual ? "password" : "text", placeholder: n.manual ? "Developer Token" : "ID de cliente / App key", value: n.manual ? "" : store.get("id_" + clave, "") });
+      const conectar = el("button", { textContent: "🔗 Conectar", onclick: async () => {
+        const v = campo.value.trim();
+        if (!local) return aviso("Abre el sistema desde http://localhost para conectar");
+        if (!v) return aviso("Falta el dato de conexión");
+        try {
+          if (n.manual) fichas[clave] = v; else { store.set("id_" + clave, v); await conectarNube(clave, v); }
+          if (vivo) explorar([]);
+        } catch (e) { aviso("No se pudo conectar: " + e.message); }
+      } });
+      p.replaceChildren(el("h3", { textContent: n.nombre }),
+        el("div", { className: "fila" }, el("button", { textContent: "↗ Abrir " + n.nombre, onclick: () => abrirFuera(n.web) })),
+        el("b", { textContent: "Ver y descargar tus archivos aquí (configuración una sola vez)" }),
+        el("p", { textContent: n.pasos }),
+        el("div", { className: "fila" }, el("button", { textContent: "↗ Consola de desarrollador", onclick: () => abrirFuera(n.consola) })),
+        el("p", { className: "muted", textContent: local ? "Dirección: " + location.origin + (n.manual ? "" : location.pathname) : "Requiere abrir el sistema con: python -m http.server → http://localhost:8000/LuksOS.html" }),
+        el("div", { className: "fila" }, campo, conectar));
+    }
+    fichas[clave] ? explorar([]) : inicio();
+    return () => { vivo = false; };
+  };
+}
+APPS.nube = { name: "Nube", icon: "☁️", w: 620, h: 480, init(body) {
+  return pestañas(body, Object.entries(NUBES).map(([k, n]) => [n.nombre, panelNube(k)])).cerrar;
+} };
+
+/* ========== ADMINISTRADOR DEL SISTEMA ========== */
+const MB = b => (b / 1048576).toFixed(1) + " MB";
+function procesos(z) {
+  const p = el("div", { className: "pad" }); z.append(p);
+  let firma = "";
+  const pintar = () => {
+    const ids = Object.keys(abiertas);
+    const nueva = ids.map(i => i + abiertas[i].nodo.className + abiertas[i].nodo.dataset.mesa).join();
+    if (nueva === firma) return;
+    firma = nueva;
+    p.replaceChildren(el("p", { className: "muted", textContent: "Programas abiertos en [Luks]OS. El navegador no permite ver los procesos de tu equipo." }),
+      ...ids.map(id => { const n = abiertas[id].nodo; return el("div", { className: "card fila" },
+        el("span", { className: "grow", textContent: `${APPS[id].icon} ${APPS[id].name} · escritorio ${+n.dataset.mesa + 1} · ${n.classList.contains("min") ? "minimizado" : "activo"} · ${n.getElementsByTagName("*").length} elementos` }),
+        el("button", { textContent: "Ir", onclick: () => abrir(id) }),
+        el("button", { textContent: "Finalizar", onclick: () => { abiertas[id].cerrar(); pintar(); } })); }),
+      el("button", { textContent: "Finalizar todos los demás", onclick: () => { ids.filter(i => i !== "sistema").forEach(i => abiertas[i]?.cerrar()); pintar(); } }));
+  };
+  pintar();
+  const t = setInterval(pintar, 1000);
+  return () => clearInterval(t);
+}
+function rendimiento(z) {
+  const c = el("canvas", { width: 500, height: 150 }); c.style.cssText = "width:100%;background:#0b0e14;border-radius:8px";
+  const info = el("div"), g = c.getContext("2d"), datos = [];
+  let cuadros = 0, antes = performance.now(), anim;
+  const contar = () => { cuadros++; anim = requestAnimationFrame(contar); };
+  contar();
+  const t = setInterval(() => {
+    const ahora = performance.now(), fps = Math.round(cuadros * 1000 / (ahora - antes)), retraso = Math.max(0, Math.round(ahora - antes - 1000));
+    cuadros = 0; antes = ahora;
+    datos.push(fps); if (datos.length > 60) datos.shift();
+    g.clearRect(0, 0, 500, 150); g.strokeStyle = "#7dffa1"; g.lineWidth = 2; g.beginPath();
+    const max = Math.max(60, ...datos);
+    datos.forEach((v, i) => g[i ? "lineTo" : "moveTo"](i * 500 / 59, 145 - v / max * 135));
+    g.stroke();
+    const m = performance.memory;
+    info.textContent = `Fotogramas por segundo: ${fps} · Retraso: ${retraso} ms · Memoria de la página: ${m ? MB(m.usedJSHeapSize) : "no disponible"} · Núcleos: ${navigator.hardwareConcurrency || "?"}`;
+  }, 1000);
+  z.append(el("div", { className: "pad" }, c, info));
+  return () => { clearInterval(t); cancelAnimationFrame(anim); };
+}
+function diagnostico(z) {
+  const lista = el("div"), informe = [];
+  const pruebas = {
+    "Guardado de ajustes": () => store.set("prueba", 1) ? "Funciona" : Promise.reject(Error("bloqueado")),
+    "Guardado de archivos": async () => { await BD; return "Funciona"; },
+    "Conexión a internet": async () => { const c = new AbortController(); setTimeout(() => c.abort(), 6000); const t = performance.now(); await fetch("https://es.wikipedia.org/w/api.php?action=query&format=json&origin=*", { signal: c.signal }); return Math.round(performance.now() - t) + " ms"; },
+    "Cámara y micrófono": async () => { const d = await navigator.mediaDevices.enumerateDevices(); const n = k => d.filter(x => x.kind === k).length; if (!n("videoinput") && !n("audioinput")) throw Error("no detectados"); return `${n("videoinput")} cámaras, ${n("audioinput")} micrófonos`; },
+    "Audio": () => { if (!window.AudioContext) throw Error("no disponible"); return "Disponible"; },
+    "Gráficos (WebGL)": () => { if (!el("canvas").getContext("webgl")) throw Error("no disponible"); return "Disponible"; },
+    "Batería": async () => { if (!navigator.getBattery) return "El navegador no lo informa"; const b = await navigator.getBattery(); return Math.round(b.level * 100) + "%" + (b.charging ? " (cargando)" : ""); },
+    "Contexto seguro (USB, Bluetooth, nube)": () => { if (!window.isSecureContext) throw Error("usa https o localhost"); return "Sí"; },
+    "Sistema": () => `${navigator.platform} · ${screen.width}x${screen.height} · ${navigator.language}`
+  };
+  async function correr() {
+    lista.replaceChildren(); informe.length = 0;
+    for (const [nombre, fn] of Object.entries(pruebas)) {
+      const fila = el("div", { textContent: "⏳ " + nombre }); lista.append(fila);
+      try { fila.textContent = `✅ ${nombre}: ${await fn()}`; } catch (e) { fila.textContent = `❌ ${nombre}: ${e.message}`; }
+      informe.push(fila.textContent);
+    }
+  }
+  z.append(el("div", { className: "pad" }, el("div", { className: "fila" }, el("button", { textContent: "▶ Ejecutar diagnóstico", onclick: correr }), el("button", { textContent: "⬇ Informe", onclick: () => informe.length ? descargar("diagnostico.txt", informe.join("\n")) : aviso("Primero ejecuta el diagnóstico") })), lista));
+  correr();
+}
+function almacenamiento(z) {
+  const p = el("div", { className: "pad" }); z.append(p);
+  let turno = 0;
+  async function pintar() {
+    const mio = ++turno;
+    const e = await navigator.storage?.estimate?.().catch(() => null);
+    if (mio !== turno) return;
+    p.replaceChildren(el("p", { textContent: e ? `En uso: ${MB(e.usage)} de ${MB(e.quota)} disponibles para esta página` : "El navegador no informa el espacio" }),
+      el("p", { textContent: `${LIB.length} archivos (${MB(LIB.reduce((s, f) => s + f.size, 0))}). Los más grandes:` }),
+      ...[...LIB].sort((a, b) => b.size - a.size).slice(0, 15).map(f => el("div", { className: "card fila" }, el("span", { className: "grow", textContent: `${f.name} · ${MB(f.size)}` }),
+        el("button", { textContent: "Eliminar", onclick: () => confirm(`¿Eliminar "${f.name}"?`) && borrarArchivo(f) }))));
+  }
+  oyentes.add(pintar); pintar();
+  return () => oyentes.delete(pintar);
+}
+APPS.sistema = { name: "Administrador", icon: "📊", w: 660, h: 500, init(body) {
+  return pestañas(body, [["⚙ Tareas", procesos], ["📈 Rendimiento", rendimiento], ["🩺 Diagnóstico", diagnostico], ["💾 Almacenamiento", almacenamiento], ["🔌 Dispositivos", panelDispositivos]]).cerrar;
+} };
+
+/* ========== VISOR DEL CÓDIGO ========== */
+APPS.codigo = { name: "Código del sistema", icon: "🧬", w: 760, h: 520, sinLista: true, init(body) {
+  const lineas = CODIGO.split("\n");
+  const pre = el("pre", { textContent: lineas.map((l, i) => String(i + 1).padStart(5) + "  " + l).join("\n") });
+  pre.style.cssText = "flex:1;overflow:auto;background:#0b0e14;color:#cfe3ff;padding:10px;font:12px/16px Consolas,monospace;user-select:text";
+  const q = el("input", { className: "grow", placeholder: "Buscar en el código y pulsar Enter" });
+  let desde = 0;
+  q.onkeydown = e => {
+    if (e.key !== "Enter" || !q.value) return;
+    const t = q.value.toLowerCase();
+    let i = lineas.findIndex((l, k) => k >= desde && l.toLowerCase().includes(t));
+    if (i < 0) i = lineas.findIndex(l => l.toLowerCase().includes(t));
+    if (i < 0) return aviso("No encontrado");
+    desde = i + 1; pre.scrollTop = i * 16; aviso("Línea " + (i + 1));
+  };
+  body.append(el("div", { className: "bar" }, q,
+    el("button", { textContent: "Copiar todo", onclick: () => navigator.clipboard?.writeText(CODIGO).then(() => aviso("Código copiado")).catch(() => aviso("No se pudo copiar")) }),
+    el("button", { textContent: "⬇ Descargar", onclick: () => descargar("LuksOS.html", CODIGO, "text/html") })), pre);
+} };
+
+/* ========== AJUSTES ========== */
+const FUENTES = [["system-ui, sans-serif", "Sistema"], ["Arial, sans-serif", "Arial"], ["Georgia, serif", "Georgia"], ["'Courier New', monospace", "Máquina de escribir"], ["Consolas, monospace", "Digital"], ["Impact, sans-serif", "Impact"], ["'Comic Sans MS', cursive", "Manuscrita"], ["'Trebuchet MS', sans-serif", "Trebuchet"]];
+function control(obj, clave, tipo, extra) {
+  let c;
+  const poner = v => { obj[clave] = v; aplicar(); };
+  if (tipo === "si") {
+    c = el("input", { type: "checkbox", className: "interruptor", checked: !!obj[clave] });
+    c.onchange = () => poner(c.checked);
+  } else if (tipo === "lista") {
+    c = el("select", {}, ...extra.map(([v, t]) => el("option", { value: v, textContent: t })));
+    c.value = obj[clave]; c.onchange = () => poner(c.value);
+  } else {
+    c = el("input", { type: tipo, ...extra }); c.value = obj[clave] || (tipo === "color" ? "#000000" : "");
+    c.oninput = () => poner(tipo === "range" ? Number(c.value) : c.value);
+  }
+  return c;
+}
+const boton = (t, f) => el("button", { textContent: t, onclick: f });
+function fondosUI() {
+  const caja = el("div", { className: "fila" });
+  FONDOS.forEach(f => { const b = el("button", { title: "Fondo", onclick: () => { cfg.fondo = f; cfg.imagen = ""; aplicar(); } }); b.style.cssText = `width:40px;height:28px;background:${f}`; caja.append(b); });
+  const color = el("input", { type: "color", title: "Color propio", oninput: () => { cfg.fondo = color.value; cfg.imagen = ""; aplicar(); } });
+  const img = el("input", { type: "file", accept: "image/*", hidden: true });
+  img.onchange = () => {
+    const f = img.files[0]; if (!f) return;
+    createImageBitmap(f).then(im => {
+      const k = Math.min(1, 1920 / im.width, 1080 / im.height);
+      const c = el("canvas", { width: Math.round(im.width * k), height: Math.round(im.height * k) });
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      cfg.imagen = c.toDataURL("image/jpeg", .85); aplicar();
+    }).catch(() => aviso("No se pudo leer la imagen"));
+  };
+  caja.append(color, boton("🖼 Mi imagen…", () => img.click()), img);
+  return caja;
+}
+function copiaUI() {
+  const i = el("input", { type: "file", accept: ".json", hidden: true });
+  i.onchange = () => i.files[0] && importarCopia(i.files[0]);
+  return el("div", { className: "fila" }, boton("⬇ Guardar copia", exportarCopia), boton("⬆ Restaurar copia", () => i.click()), i);
+}
+function instaladosUI() {
+  const lista = [...sitios.map(s => [s.nombre, "Sitio web", () => eliminarSitio(s.id)]), ...programas.map(p => [p.nombre, "Programa HTML", () => desinstalar(p.id)])];
+  const caja = el("div", { className: "columna" }, el("div", { className: "fila" }, boton("➕ Sitio web", () => añadirSitio()), boton("➕ Programa .html", instalarPrograma)));
+  lista.forEach(([n, t, quitar]) => caja.append(el("div", { className: "fila" }, el("span", { textContent: `${n} · ${t}` }), boton("Quitar", e => { quitar(); e.target.parentElement.remove(); }))));
+  return caja;
+}
+const SECCIONES = [["inicio", "🏠", "Inicio"], ["personalizacion", "🎨", "Personalización"], ["reloj", "🕒", "Reloj"], ["barra", "▭", "Barra de tareas"], ["pantalla", "🖥", "Pantalla"], ["sonido", "🔊", "Sonido"], ["teclado", "⌨️", "Teclado"], ["dispositivos", "🔌", "Dispositivos"], ["programas", "🧩", "Programas"], ["privacidad", "🔒", "Privacidad y datos"], ["acerca", "ℹ️", "Acerca de"]];
+const OPCIONES = [
+  ["personalizacion", "Tu nombre", () => control(cfg, "nombre", "text")],
+  ["personalizacion", "Tema", () => control(cfg, "tema", "lista", [["oscuro", "Oscuro"], ["claro", "Claro"]])],
+  ["personalizacion", "Color de acento", () => control(cfg, "acento", "color")],
+  ["personalizacion", "Fondo de pantalla", fondosUI],
+  ["personalizacion", "Tipo de letra del sistema", () => control(cfg, "fuente", "lista", FUENTES)],
+  ["personalizacion", "Tamaño de texto", () => control(cfg, "fs", "range", { min: 12, max: 19 })],
+  ["personalizacion", "Opacidad de ventanas", () => control(cfg, "alpha", "range", { min: .5, max: 1, step: .01 })],
+  ["personalizacion", "Esquinas de las ventanas", () => control(cfg, "radio", "range", { min: 0, max: 22 })],
+  ["personalizacion", "Botones de ventana a la izquierda", () => control(cfg, "botonesIzq", "si")],
+  ["personalizacion", "Animaciones", () => control(cfg, "animaciones", "si")],
+  ["reloj", "Mostrar reloj del escritorio", () => control(cfg.reloj, "visible", "si")],
+  ["reloj", "Tipo de letra del reloj", () => control(cfg.reloj, "fuente", "lista", FUENTES)],
+  ["reloj", "Color del reloj", () => control(cfg.reloj, "color", "color")],
+  ["reloj", "Tamaño del reloj", () => control(cfg.reloj, "tam", "range", { min: 18, max: 90 })],
+  ["reloj", "Grosor", () => control(cfg.reloj, "peso", "lista", [["200", "Fino"], ["400", "Normal"], ["800", "Grueso"]])],
+  ["reloj", "Posición", () => control(cfg.reloj, "esquina", "lista", [["sd", "Arriba derecha"], ["si", "Arriba izquierda"], ["id", "Abajo derecha"], ["ii", "Abajo izquierda"], ["c", "Centro"]])],
+  ["reloj", "Fondo translúcido", () => control(cfg.reloj, "fondo", "si")],
+  ["reloj", "Mostrar segundos", () => control(cfg.reloj, "seg", "si")],
+  ["reloj", "Mostrar fecha", () => control(cfg.reloj, "fecha", "si")],
+  ["reloj", "Formato de 12 horas", () => control(cfg, "h12", "si")],
+  ["barra", "Posición de la barra", () => control(cfg.barra, "pos", "lista", [["abajo", "Abajo"], ["arriba", "Arriba"], ["izquierda", "Izquierda"], ["derecha", "Derecha"]])],
+  ["barra", "Grosor de la barra", () => control(cfg.barra, "tam", "range", { min: 44, max: 76 })],
+  ["barra", "Alineación de los iconos", () => control(cfg.barra, "alin", "lista", [["center", "Centro (ChromeOS)"], ["flex-start", "Inicio (Windows)"], ["flex-end", "Final"]])],
+  ["barra", "Forma de los iconos", () => control(cfg.barra, "forma", "lista", [["50%", "Círculo"], ["12px", "Redondeado"], ["2px", "Cuadrado"]])],
+  ["barra", "Color de la barra", () => el("div", { className: "fila" }, control(cfg.barra, "color", "color"), boton("Automático", () => { cfg.barra.color = ""; aplicar(); }))],
+  ["barra", "Opacidad de la barra", () => control(cfg.barra, "opac", "range", { min: 20, max: 100 })],
+  ["barra", "Ocultar automáticamente", () => control(cfg.barra, "auto", "si")],
+  ["barra", "Mostrar escritorios", () => control(cfg.barra, "mesas", "si")],
+  ["barra", "Mostrar botón de dispositivos", () => control(cfg.barra, "disp", "si")],
+  ["barra", "Mostrar fecha", () => control(cfg.barra, "fecha", "si")],
+  ["pantalla", "Brillo", () => control(cfg, "brillo", "range", { min: 30, max: 100 })],
+  ["pantalla", "Luz nocturna", () => control(cfg, "noche", "si")],
+  ["pantalla", "Mostrar iconos del escritorio", () => control(cfg, "iconos", "si")],
+  ["pantalla", "Tamaño de los iconos", () => control(cfg, "ico", "range", { min: 22, max: 52 })],
+  ["pantalla", "Pantalla completa (captura más atajos)", () => boton("Activar / salir", pantallaCompleta)],
+  ["sonido", "Sonido al abrir programas", () => control(cfg, "sonidos", "si")],
+  ["sonido", "Probar sonido", () => boton("▶ Probar", () => nota(660, .4))],
+  ["teclado", "Atajos de teclado del sistema", () => control(cfg, "atajos", "si")],
+  ["teclado", "Ver la lista de atajos", () => boton("Abrir", () => abrir("explorar", "atajos"))],
+  ["teclado", "Probar el teclado", () => boton("Abrir", () => abrir("teclado"))],
+  ["programas", "Sitios y programas instalados", instaladosUI],
+  ["privacidad", "Historial de la terminal y del navegador", () => boton("Borrar historial", () => { ["historial", "navtabs", "url"].forEach(k => { try { localStorage.removeItem("luks_" + k); } catch {} }); aviso("Historial borrado (se aplica al reabrir)"); })],
+  ["privacidad", "Copia de seguridad (no incluye programas .html)", copiaUI],
+  ["privacidad", "Restablecer el sistema", () => boton("Borrar todo", async () => { if (!confirm("¿Borrar ajustes, notas, documentos, archivos, programas y todo lo guardado?")) return; await borrarTodo(); location.reload(); })],
+  ["acerca", "Instalar como app", () => boton("⬇ Instalar", instalarApp)],
+  ["acerca", "Versión", () => el("span", { textContent: "[Luks]OS 7.0" })],
+  ["acerca", "Novedades y funciones", () => boton("Abrir Explorar", () => abrir("explorar"))]
+];
+APPS.ajustes = { name: "Ajustes", icon: "⚙️", w: 760, h: 520, init(body, nodo, arg) {
+  const q = el("input", { className: "buscador", placeholder: "🔍 Buscar en Ajustes" });
+  const lado = el("nav", { className: "lado" }), zona = el("div", { className: "contenido" });
+  let actual = typeof arg === "string" ? arg : store.get("ajustes_sec", "inicio"), limpiar;
+  const filaDe = ([, t, f]) => el("div", { className: "ajuste" }, el("span", { textContent: t }), f());
+  function pintar() {
+    limpiar?.(); limpiar = null; zona.replaceChildren();
+    $$("button", lado).forEach(b => b.classList.toggle("on", b.dataset.s === actual && !q.value));
+    const texto = q.value.trim().toLowerCase();
+    if (texto) {
+      const r = OPCIONES.filter(o => (o[1] + " " + SECCIONES.find(s => s[0] === o[0])[2]).toLowerCase().includes(texto));
+      zona.append(el("h2", { textContent: "Resultados" }), el("div", { className: "tarjeta" }, ...(r.length ? r.map(filaDe) : [el("p", { textContent: "Sin coincidencias" })])));
+      return;
+    }
+    zona.append(el("h2", { textContent: SECCIONES.find(s => s[0] === actual)[2] }));
+    if (actual === "dispositivos") { const c = el("div"); zona.append(c); limpiar = panelDispositivos(c); }
+    else if (actual === "inicio") {
+      zona.append(el("p", { textContent: `${cfg.nombre} · ${screen.width}x${screen.height} · ${navigator.onLine ? "En línea" : "Sin conexión"}` }),
+        el("div", { className: "azulejos" }, ...SECCIONES.slice(1).map(([id, ic, n]) => el("button", { onclick: () => ir(id) }, el("b", { textContent: ic }), n))));
+    } else zona.append(el("div", { className: "tarjeta" }, ...OPCIONES.filter(o => o[0] === actual).map(filaDe)));
+  }
+  const ir = s => { actual = s; q.value = ""; store.set("ajustes_sec", s); pintar(); };
+  SECCIONES.forEach(([id, ic, n]) => { const b = el("button", { textContent: ic + "  " + n, onclick: () => ir(id) }); b.dataset.s = id; lado.append(b); });
+  q.oninput = pintar;
+  nodo.addEventListener("arg", e => typeof e.detail === "string" && ir(e.detail));
+  body.append(q, el("div", { className: "dos" }, lado, zona));
+  pintar();
+  return () => limpiar?.();
+} };
+
+/* ========== APARIENCIA: barra, reloj y pantalla ========== */
+function aplicarApariencia() {
+  const s = document.documentElement.style, b = cfg.barra, r = cfg.reloj, B = document.body;
+  s.setProperty("--bar", b.tam + "px"); s.setProperty("--radio", cfg.radio + "px"); s.setProperty("--ico", cfg.ico + "px");
+  s.setProperty("--forma", b.forma);
+  B.style.fontFamily = cfg.fuente;
+  B.classList.toggle("anim", cfg.animaciones); B.classList.toggle("botones-izq", cfg.botonesIzq); B.classList.toggle("auto-barra", b.auto);
+  ["abajo", "arriba", "izquierda", "derecha"].forEach(p => B.classList.toggle("barra-" + p, b.pos === p));
+  const hueco = b.auto ? 0 : b.tam;
+  $("#desk").style.inset = { abajo: `0 0 ${hueco}px 0`, arriba: `${hueco}px 0 0 0`, izquierda: `0 0 0 ${hueco}px`, derecha: `0 ${hueco}px 0 0` }[b.pos];
+  const t = $("#task");
+  t.style.background = `color-mix(in srgb, ${b.color || "var(--bg)"} ${b.opac}%, transparent)`;
+  $("#tasks").style.justifyContent = "safe " + b.alin;
+  $("#mesas").style.display = b.mesas ? "" : "none";
+  $("#devBtn").style.display = b.disp ? "" : "none";
+  const m = $("#menu").style, junto = b.tam + 8 + "px";
+  Object.assign(m, { left: "8px", right: "auto", top: "auto", bottom: "8px" });
+  if (b.pos === "abajo") m.bottom = junto; else if (b.pos === "arriba") { m.top = junto; m.bottom = "auto"; } else if (b.pos === "izquierda") m.left = junto; else { m.left = "auto"; m.right = junto; }
+  const c = $("#reloj");
+  Object.assign(c.style, { display: r.visible ? "" : "none", color: r.color, fontFamily: r.fuente, background: r.fondo ? "#0007" : "none", top: "auto", bottom: "auto", left: "auto", right: "auto", transform: "none" });
+  if (r.esquina === "c") Object.assign(c.style, { left: "50%", top: "40%", transform: "translate(-50%,-50%)" });
+  else { c.style[r.esquina[0] === "s" ? "top" : "bottom"] = "14px"; c.style[r.esquina[1] === "d" ? "right" : "left"] = "18px"; }
+  Object.assign($("#reloj .h").style, { fontSize: r.tam + "px", fontWeight: r.peso });
+  $("#reloj .f").style.display = r.fecha ? "" : "none";
+  $("#sombra").style.opacity = (100 - cfg.brillo) / 100;
+  $("#calida").style.display = cfg.noche ? "block" : "none";
+}
+function pantallaCompleta() {
+  if (document.fullscreenElement) { navigator.keyboard?.unlock?.(); return document.exitFullscreen(); }
+  document.documentElement.requestFullscreen?.().then(() => navigator.keyboard?.lock?.()).then(() => aviso("Pantalla completa. Mantén pulsado Esc para salir.")).catch(() => aviso("No se pudo activar la pantalla completa"));
+}
+
+/* ========== ATAJOS DE TECLADO ========== */
+const ATAJOS = [["Alt + W", "Cerrar pestaña (o la ventana si no tiene más)"], ["Alt + Shift + W", "Cerrar la ventana con todas sus pestañas"], ["Alt + T", "Nueva pestaña del navegador"], ["Alt + M  ·  Alt + tecla Windows/⌘", "Abrir o cerrar el menú de apps"], ["AltGr + Tab  ·  Alt + Q", "Cambiar de ventana (con Shift, al revés)"], ["Alt + ↑", "Maximizar o restaurar"], ["Alt + ↓", "Minimizar"], ["Alt + D", "Mostrar el escritorio"], ["Alt + F", "Archivos"], ["Alt + N", "Bloc de notas"], ["Alt + ,", "Ajustes"], ["Alt + K", "Ver esta lista"], ["Alt + Shift + ← / →", "Cambiar de escritorio"], ["Alt + Shift + D", "Nuevo escritorio"], ["Alt + Enter", "Pantalla completa"], ["Esc", "Cerrar menús"]];
+const ventanaActiva = () => Object.entries(abiertas).find(([, w]) => w.nodo.classList.contains("activa") && !w.nodo.classList.contains("min") && !w.nodo.classList.contains("fuera"));
+const delEscritorio = () => Object.entries(abiertas).filter(([, w]) => !w.nodo.classList.contains("fuera")).sort((a, b) => a[1].nodo.style.zIndex - b[1].nodo.style.zIndex);
+function alternarMenu() {
+  const m = $("#menu"), b = $("#buscar");
+  m.classList.toggle("ver"); b.value = ""; carpetaAbierta = null; pintarLanzador();
+  if (m.classList.contains("ver")) b.focus(); else b.blur();
+}
+let ocultas = [];
+function mostrarEscritorio() {
+  const visibles_ = delEscritorio().filter(([, w]) => !w.nodo.classList.contains("min"));
+  if (visibles_.length) { ocultas = visibles_.map(([id]) => id); visibles_.forEach(([, w]) => w.nodo.classList.add("min")); pintarBarra(); }
+  else ocultas.filter(id => abiertas[id]).forEach(enfocar);
+}
+let altGr = false;
+function atajos(e) {
+  if (e.key === "AltGraph") altGr = true;
+  if (!cfg.atajos) return;
+  const hecho = () => { e.preventDefault(); e.stopPropagation(); };
+  const conAltGr = altGr || e.getModifierState("AltGraph") || (e.ctrlKey && e.altKey);
+  if (e.code === "Tab" && (conAltGr || e.altKey) || e.altKey && !e.ctrlKey && e.code === "KeyQ" && !conAltGr) {
+    const v = delEscritorio(); if (!v.length) return;
+    hecho(); const [id] = e.shiftKey ? v[v.length - 2] || v[0] : v[0];
+    enfocar(id); document.activeElement?.blur(); return aviso(APPS[id].icon + " " + APPS[id].name);
+  }
+  if (((e.key === "Meta" || e.key === "OS") && e.altKey) || (e.key === "Alt" && e.metaKey)) { hecho(); return alternarMenu(); }
+  // en pantalla completa con teclado capturado también valen Ctrl+W y Ctrl+T
+  const completa = document.fullscreenElement && e.ctrlKey && !e.altKey && ["KeyW", "KeyT"].includes(e.code);
+  if (!completa && (!e.altKey || e.ctrlKey || conAltGr)) return; // AltGr queda libre para escribir @, € …
+  const activa = ventanaActiva(), w = activa?.[1];
+  const acciones = e.shiftKey ? {
+    KeyW: () => w?.cerrar(), KeyD: nuevaMesa, ArrowLeft: () => verMesa(mesas.actual - 1), ArrowRight: () => verMesa(mesas.actual + 1)
+  } : {
+    KeyW: () => { if (w && !w.nodo.cerrarPestaña?.()) w.cerrar(); },
+    KeyT: () => abiertas.navegador ? (abrir("navegador"), abiertas.navegador.nodo.nuevaPestaña()) : abrir("navegador"),
+    KeyM: alternarMenu, KeyF: () => abrir("archivos"), KeyN: () => abrir("notas"), KeyD: mostrarEscritorio, KeyK: () => abrir("explorar", "atajos"),
+    Comma: () => abrir("ajustes"), Enter: pantallaCompleta,
+    ArrowUp: () => w?.nodo.classList.toggle("max"), ArrowDown: () => { if (w) { w.nodo.classList.add("min"); pintarBarra(); } }
+  };
+  const fn = acciones[e.code];
+  if (completa && e.shiftKey && e.code === "KeyT") return;
+  if (fn) { hecho(); if (!e.repeat) fn(); }
+}
+
+/* ========== NAVEGADOR CON PESTAÑAS ========== */
+APPS.navegador = { name: "Navegador", icon: "🌐", w: 780, h: 520, init(body, nodo, arg) {
+  const tira = el("div", { className: "bar tira" }), zona = el("div", { className: "body" });
+  const guardado = store.get("navtabs", { urls: [store.get("url", "")], i: 0 });
+  let tabs = [], actual = 0;
+  const guardar = () => store.set("navtabs", { urls: tabs.map(t => t.url), i: actual });
+  const titulo = u => { try { return u ? (/^https?:/i.test(u) ? new URL(u).hostname.replace(/^www\./, "") : u) : "Nueva pestaña"; } catch { return u; } };
+  function pintar() {
+    tabs.forEach((t, i) => t.caja.classList.toggle("fuera", i !== actual));
+    tira.replaceChildren(...tabs.map((t, i) => el("span", { className: "solapa" + (i === actual ? " on" : "") },
+      el("button", { textContent: titulo(t.url), onclick: () => { actual = i; pintar(); guardar(); } }),
+      el("button", { textContent: "✕", title: "Cerrar pestaña", onclick: () => cerrar(i) }))),
+      el("button", { textContent: "+", title: "Nueva pestaña (Alt+T)", onclick: () => nueva("") }));
+  }
+  function nueva(u) {
+    const t = { url: u, caja: el("div", { className: "body" }) };
+    tabs.push(t); actual = tabs.length - 1; zona.append(t.caja);
+    paginaWeb(t.caja, u, q => { t.url = q; if (tabs.includes(t)) { pintar(); guardar(); } });
+    pintar(); guardar();
+  }
+  function cerrar(i) {
+    if (tabs.length === 1) return false;
+    tabs[i].caja.remove(); tabs.splice(i, 1);
+    if (actual > i || actual >= tabs.length) actual--;
+    pintar(); guardar(); return true;
+  }
+  body.append(tira, zona);
+  guardado.urls.slice(0, 8).forEach(nueva);
+  actual = Math.min(guardado.i, tabs.length - 1); pintar();
+  if (arg?.url) nueva(arg.url);
+  nodo.addEventListener("arg", e => e.detail?.url && nueva(e.detail.url));
+  nodo.nuevaPestaña = () => nueva("");
+  nodo.cerrarPestaña = () => cerrar(actual);
+} };
+
+/* ========== WIKIPEDIA ========== */
+APPS.wikipedia = { name: "Wikipedia", icon: "📚", w: 700, h: 520, init(body, nodo, arg) {
+  const idioma = el("select", {}, ...[["es", "Español"], ["en", "English"], ["fr", "Français"], ["pt", "Português"]].map(([v, t]) => el("option", { value: v, textContent: t })));
+  idioma.value = store.get("wiki_idioma", "es");
+  const q = el("input", { className: "grow", placeholder: "Buscar en Wikipedia" }), zona = el("div", { className: "body" });
+  let turno = 0;
+  const base = () => `https://${idioma.value}.m.wikipedia.org/wiki/`;
+  const articulo = t => { turno++; zona.replaceChildren(marcoWeb(base() + t)); };
+  const portada = () => { turno++; zona.replaceChildren(marcoWeb(`https://${idioma.value}.m.wikipedia.org/`)); };
+  async function buscar(texto = q.value.trim()) {
+    if (!texto) return portada();
+    const mio = ++turno, caja = el("div", { className: "pad", textContent: "Buscando…" });
+    q.value = texto; zona.replaceChildren(caja);
+    try {
+      const r = await fetch(`https://${idioma.value}.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=20&srsearch=${encodeURIComponent(texto)}`);
+      const lista = (await r.json()).query.search;
+      if (mio !== turno) return;
+      caja.textContent = lista.length ? "" : "Sin resultados.";
+      lista.forEach(x => caja.append(el("div", { className: "card" }, el("button", { textContent: x.title, onclick: () => articulo(encodeURIComponent(x.title.replace(/ /g, "_"))) }),
+        el("p", { textContent: new DOMParser().parseFromString(x.snippet, "text/html").body.textContent + "…" }))));
+    } catch { if (mio === turno) caja.textContent = "No se pudo conectar con Wikipedia."; }
+  }
+  q.onkeydown = e => { if (e.key === "Enter") buscar(); };
+  idioma.onchange = () => { store.set("wiki_idioma", idioma.value); buscar(); };
+  body.append(el("div", { className: "bar" }, boton("🏠", () => { q.value = ""; portada(); }), q, boton("Buscar", () => buscar()), boton("🎲 Al azar", () => articulo("Special:Random")), idioma), zona);
+  nodo.addEventListener("arg", e => e.detail?.q && buscar(e.detail.q));
+  arg?.q ? buscar(arg.q) : portada();
+} };
+
+/* ========== CLAUDE ========== */
+APPS.claude = { name: "Claude", icon: "💬", w: 640, h: 480, init(body) {
+  const texto = el("textarea", { placeholder: "Escribe tu pregunta para Claude…", value: store.get("claude_borrador", "") });
+  texto.style.cssText = "width:100%;height:130px;resize:vertical";
+  texto.oninput = () => store.set("claude_borrador", texto.value);
+  const abrirClaude = q => window.open("https://claude.ai/new" + (q ? "?q=" + encodeURIComponent(q) : ""), "claude", "width=900,height=720");
+  body.append(el("div", { className: "pad" }, el("h2", { textContent: "Claude" }),
+    el("p", { textContent: "claude.ai se abre en su propia ventana. Escribe aquí y tu texto llegará listo para enviar." }), texto,
+    el("div", { className: "fila" }, boton("➤ Preguntar a Claude", () => abrirClaude(texto.value.trim())), boton("↗ Abrir claude.ai", () => abrirClaude("")))));
+} };
+
+/* ========== EXPLORAR ========== */
+const NOVEDADES = [["7.0", "Menú de apps renovado con carpetas y recientes, y Tienda de juegos HTML5."], ["6.0", "Atajos de teclado, pestañas en el navegador, clima, reloj y barra personalizables, Ajustes nuevos, buscador del menú, Wikipedia, Claude, Explorar y programas .html."], ["5.0", "Carpetas, nube, administrador, Google, YouTube, sitios web en el inicio, escritorios y visor de código."], ["4.0", "Todo se guarda y puedes poner archivos en el inicio."], ["3.0", "Gadgets, menú de apps, Cámara, Mapas y easter eggs."], ["1.0", "Primer arranque de [Luks]OS."]];
+const FUNCIONES = [["📁 Archivos", "Carga archivos o carpetas y arrástralos al escritorio.", "archivos"], ["☁️ Nube", "Conecta tus servicios en la nube.", "nube"], ["📊 Administrador", "Tareas y diagnóstico.", "sistema"], ["⚙️ Ajustes", "Personaliza reloj, barra y más.", "ajustes"], ["🌐 Navegador", "Pestañas con Alt+T.", "navegador"], ["🗂️ Oficina", "Documentos, hojas y presentaciones.", "oficina"]];
+const GUIAS = [
+  ["💬 claude.ai no se abre dentro del sistema", ["Claude no permite ejecutarse dentro de otra página.", "Usa la app Claude: escribe tu pregunta y pulsa Preguntar a Claude.", "Se abre en su propia ventana, donde puedes usar tu cuenta."]],
+  ["🌐 Una página sale en blanco o rechaza la conexión", ["Pulsa ↗ para abrirla en una pestaña real.", "Algunas webs no permiten mostrarse dentro de otra página."]],
+  ["▶️ YouTube muestra el error 153", ["Pasa al abrir el sistema con doble clic.", "Ábrelo desde http://localhost o usa ↗."]],
+  ["☁️ Conectar la nube", ["Abre el sistema desde http://localhost.", "Sigue los pasos de cada servicio en la app Nube. Los archivos se pueden ver y descargar."]],
+  ["💾 No perder tus cosas", ["Todo se guarda solo en este navegador y este equipo.", "Haz copias en Ajustes → Privacidad y datos → Guardar copia.", "La copia no incluye los programas .html instalados.", "El modo incógnito y borrar los datos de navegación eliminan lo guardado."]],
+  ["⌨️ Un atajo no responde", ["Haz clic fuera de la web incrustada: dentro de ella las teclas van a esa página.", "En Chromebook usa Alt + M para el menú y Alt + Q para cambiar de ventana.", "Alt + Enter activa la pantalla completa y captura más teclas."]],
+  ["🔒 Instalar programas .html con cuidado", ["Permite guardar datos solo si confías en el archivo.", "Con ese permiso puede leer y cambiar todo lo de [Luks]OS."]]
+];
+APPS.explorar = { name: "Explorar", icon: "🧭", w: 720, h: 500, init(body, nodo, arg) {
+  const lado = el("nav", { className: "lado" }), zona = el("div", { className: "contenido" });
+  const paginas = {
+    nuevo: ["✨ Novedades", () => NOVEDADES.map(([v, t]) => el("div", { className: "tarjeta ajuste columna" }, el("b", { textContent: "Versión " + v }), el("p", { textContent: t })))],
+    funciones: ["🧩 Funciones", () => FUNCIONES.map(([n, t, id]) => el("div", { className: "tarjeta ajuste" }, el("div", {}, el("b", { textContent: n }), el("p", { textContent: t })), boton("Abrir", () => abrir(id))))],
+    atajos: ["⌨️ Combinaciones", () => [el("div", { className: "tarjeta" }, ...ATAJOS.map(([k, t]) => el("div", { className: "ajuste" }, el("span", { textContent: t }), el("kbd", { textContent: k })))),
+      el("p", { className: "muted", textContent: "Tu sistema operativo o navegador puede quedarse con algunas teclas. Dentro de una web incrustada (YouTube, Google) las teclas van a esa web: haz clic fuera primero." })]],
+    consejos: ["💡 Consejos", () => [...GUIAS.map(([titulo, pasos]) => el("div", { className: "tarjeta ajuste columna" }, el("b", { textContent: titulo }), ...pasos.map(t => el("span", { textContent: "• " + t })))),
+      el("b", { textContent: "Trucos rápidos" }), ...CONSEJOS.map(t => el("div", { className: "tarjeta ajuste", textContent: t }))]]
+  };
+  const ir = k => { const p = paginas[k] ? k : "nuevo"; $$("button", lado).forEach(b => b.classList.toggle("on", b.dataset.s === p)); zona.replaceChildren(el("h2", { textContent: paginas[p][0] }), ...paginas[p][1]()); };
+  Object.entries(paginas).forEach(([k, [n]]) => { const b = boton(n, () => ir(k)); b.dataset.s = k; lado.append(b); });
+  nodo.addEventListener("arg", e => e.detail && ir(e.detail));
+  body.append(el("div", { className: "dos" }, lado, zona));
+  ir(arg || "nuevo");
+} };
+
+/* ========== PROGRAMAS .HTML DEL USUARIO ========== */
+let programas = store.get("programas", []);
+function registrarPrograma(p) {
+  APPS[p.id] = { name: p.nombre, icon: "🕹️", w: 800, h: 560, init(body) {
+    const zona = el("div", { className: "body" }, "Cargando…");
+    let url = null, vivo = true, marco = null, cargar = null;
+    body.append(el("div", { className: "bar" }, boton("⟳ Reiniciar", () => cargar?.()), boton("⛶ Pantalla completa", () => marco?.requestFullscreen?.()), el("span", { className: "muted", textContent: p.confianza ? "Puede guardar datos" : "Aislado: no guarda datos" })), zona);
+    bd("kv", "readonly", t => t.get(p.id)).then(async blob => {
+      if (!vivo) return;
+      if (!blob) return zona.replaceChildren("No se encontró el archivo. Desinstálalo y vuelve a instalarlo.");
+      const directo = p.confianza && location.protocol === "file:";
+      const codigo = directo ? await blob.text() : "";
+      if (!vivo) return;
+      url = URL.createObjectURL(blob);
+      marco = el("iframe", { allow: "fullscreen; gamepad; autoplay" });
+      marco.setAttribute("sandbox", "allow-scripts allow-pointer-lock allow-popups allow-forms allow-downloads" + (p.confianza ? " allow-same-origin" : ""));
+      marco.style.cssText = "flex:1;width:100%;border:0;background:#000";
+      cargar = () => { if (directo) marco.srcdoc = codigo; else marco.src = url; };
+      cargar(); zona.replaceChildren(marco);
+    }).catch(() => zona.replaceChildren("No se pudo leer el programa."));
+    return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
+  } };
+}
+function instalarPrograma() {
+  const i = el("input", { type: "file", accept: ".html,.htm" });
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return;
+    const nombre = prompt("Nombre del programa:", f.name.replace(/\.html?$/i, ""))?.trim();
+    if (!nombre) return;
+    const confianza = confirm("¿Confías en este archivo?\n\nAceptar: podrá guardar partidas y datos, pero también podría leer y cambiar TODO lo guardado en [Luks]OS.\n\nCancelar: se ejecuta aislado y no podrá guardar.");
+    const p = { id: "prog_" + nuevoId(), nombre, confianza };
+    try { await bd("kv", "readwrite", t => t.put(new Blob([f], { type: "text/html" }), p.id)); } catch { return aviso("No hay espacio para guardar este programa"); }
+    programas.push(p); store.set("programas", programas); registrarPrograma(p);
+    escritorio.push(p.id); store.set("escritorio", escritorio);
+    pintarIconos(); pintarLanzador(); aviso(nombre + " instalado");
+  };
+  i.click();
+}
+function desinstalar(id) {
+  abiertas[id]?.cerrar();
+  programas = programas.filter(p => p.id !== id); store.set("programas", programas);
+  bd("kv", "readwrite", t => t.delete(id)).catch(() => {});
+  escritorio = escritorio.filter(x => x !== id); store.set("escritorio", escritorio);
+  fijados = fijados.filter(x => x !== id); store.set("fijados", fijados);
+  delete APPS[id];
+  pintarIconos(); pintarBarra(); pintarLanzador();
+}
+
+/* ========== RECIENTES Y CARPETAS DEL MENÚ ========== */
+let recientes = store.get("recientes", []), restaurando = false, carpetaAbierta = null;
+function recordar(tipo, id) {
+  if (restaurando) return;
+  recientes = [{ tipo, id, cuando: Date.now() }, ...recientes.filter(r => r.tipo !== tipo || r.id !== id)].slice(0, 30);
+  store.set("recientes", recientes);
+}
+let grupos = store.get("grupos", [
+  { nombre: "⚙️ Sistema", apps: ["terminal", "ajustes", "sistema", "teclado", "explorar"] },
+  { nombre: "🎮 Juegos", apps: ["juegos", "piano", "bola", "lluvia"] },
+  { nombre: "🛠️ Herramientas", apps: ["herramientas", "paint", "notas", "oficina", "camara", "galeria", "mapa"] },
+  { nombre: "🌐 Internet", apps: ["google", "wikipedia", "nube", "navegador"] }
+]);
+const guardarGrupos = () => { store.set("grupos", grupos); pintarLanzador(); };
+function moverA(id, grupo) {
+  grupos.forEach(g => g.apps = g.apps.filter(x => x !== id));
+  grupo?.apps.push(id);
+  guardarGrupos();
+}
+function opcionesCarpetaMenu(x, y, id) {
+  const nueva = () => { const n = prompt("Nombre de la carpeta:")?.trim(); if (!n) return; const g = { nombre: n, apps: [] }; grupos.push(g); moverA(id, g); };
+  menuCtx(x, y, [...grupos.filter(g => !g.apps.includes(id)).map(g => ["📁 " + g.nombre, () => moverA(id, g)]), ["➕ Carpeta nueva…", nueva],
+    ...(grupos.some(g => g.apps.includes(id)) ? [["↩ Sacar de la carpeta", () => moverA(id)]] : [])]);
+}
+const hace = t => Date.now() - t < 300000 ? "recién" : new Date(t).toDateString() === new Date().toDateString() ? new Date(t).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" }) : new Date(t).toLocaleDateString("es", { day: "numeric", month: "short" });
+
+/* ========== MENÚ DE APPS (estilo ChromeOS) ========== */
+function iconoApp(id) {
+  const b = botonApp(id, [el("b", { textContent: APPS[id].icon }), el("span", { textContent: APPS[id].name })]);
+  b.onclick = () => abrir(id);
+  return b;
+}
+function datosReciente(r) {
+  if (r.tipo === "file") {
+    const f = LIB.find(x => x.id === r.id);
+    return f && { nombre: f.name, icono: { imagen: "🖼️", video: "🎬", audio: "🎵", pdf: "📕" }[tipoDe(f)] || "📄", ir: () => abrir("archivos", f.id) };
+  }
+  if (r.tipo === "nota") return Object.hasOwn(fs, r.id) && { nombre: r.id, icono: "📝", ir: () => abrir("notas", r.id) };
+  return visibles().includes(r.id) && { nombre: APPS[r.id].name, icono: APPS[r.id].icon, ir: () => abrir(r.id) };
+}
+function pintarLanzador() {
+  const texto = $("#buscar").value.trim(), f = texto.toLowerCase(), ids = visibles();
+  const sesion = $("#recientes"), destacadas = $("#destacadas"), rejilla = $("#rejilla"), extra = $("#extra");
+  if (f) {
+    sesion.replaceChildren(); destacadas.replaceChildren();
+    rejilla.replaceChildren(...ids.filter(id => APPS[id].name.toLowerCase().includes(f)).map(iconoApp));
+    const fila = (t, fn, menu) => el("button", { textContent: t, onclick: () => { $("#menu").classList.remove("ver"); fn(); }, oncontextmenu: e => { if (!menu) return; e.preventDefault(); menuCtx(e.clientX, e.clientY, menu()); } });
+    const coincide = n => n.toLowerCase().includes(f);
+    const archivos = [...new Set(LIB.map(x => x.ruta).filter(Boolean))].filter(coincide).map(d => fila("📁 " + d, () => abrir("archivos", "dir:" + d), () => opcionesCarpeta(d)))
+      .concat([...LIB].reverse().filter(x => coincide(x.name)).map(x => fila("📄 " + x.name, () => abrir("archivos", x.id), () => opcionesArchivo(x))),
+        Object.keys(fs).filter(coincide).map(n => fila("📝 " + n, () => abrir("notas", n)))).slice(0, 12);
+    extra.replaceChildren(...(archivos.length ? [el("small", { textContent: "Archivos" }), ...archivos] : []), el("small", { textContent: "Buscar en la web" }),
+      fila(`🔎 Google: ${texto}`, () => abrir("navegador", { url: "https://www.google.com/search?igu=1&q=" + encodeURIComponent(texto) })),
+      fila(`📚 Wikipedia: ${texto}`, () => abrir("wikipedia", { q: texto })),
+      fila(`▶️ YouTube: ${texto}`, () => abrirFuera("https://www.youtube.com/results?search_query=" + encodeURIComponent(texto))));
+    return;
+  }
+  extra.replaceChildren();
+  // continuar donde lo dejaste: primero archivos y notas, se completa con apps
+  const lista = [...recientes.filter(r => r.tipo !== "app"), ...recientes.filter(r => r.tipo === "app")].map(r => ({ r, d: datosReciente(r) })).filter(x => x.d).slice(0, 4);
+  const plegado = store.get("plegado", false);
+  sesion.replaceChildren(...(lista.length ? [el("button", { className: "titulo", onclick: () => { store.set("plegado", !plegado); pintarLanzador(); } }, el("span", { textContent: "Continuar la sesión desde donde la dejaste" }), el("span", { textContent: plegado ? "⌄" : "⌃" })),
+    ...(plegado ? [] : [el("div", { className: "dosColumnas" }, ...lista.map(({ r, d }) => el("button", { onclick: () => { $("#menu").classList.remove("ver"); d.ir(); } }, el("i", { textContent: d.icono }), el("span", {}, el("strong", { textContent: d.nombre }), el("small", { textContent: "Lo abriste · " + hace(r.cuando) })))))])] : []));
+  const usos = store.get("usos", {});
+  const base = ["archivos", "navegador", "claude", "youtube", "tienda"];
+  destacadas.replaceChildren(...[...base].concat(ids).filter((id, i, a) => ids.includes(id) && a.indexOf(id) === i).sort((a, b) => (usos[b] || 0) - (usos[a] || 0)).slice(0, 5).map(iconoApp));
+  const abierta = grupos.find(g => g.nombre === carpetaAbierta);
+  if (abierta) {
+    rejilla.replaceChildren(el("button", { onclick: () => { carpetaAbierta = null; pintarLanzador(); } }, el("b", { textContent: "←" }), el("span", { textContent: abierta.nombre })), ...abierta.apps.filter(id => ids.includes(id)).map(iconoApp));
+    return;
+  }
+  const carpetas = grupos.map(g => ({ g, dentro: g.apps.filter(id => ids.includes(id)) })).filter(x => x.dentro.length).map(({ g, dentro }) => {
+    const b = el("button", { title: g.nombre, onclick: () => { carpetaAbierta = g.nombre; pintarLanzador(); } },
+      el("b", { className: "grupo" }, ...dentro.slice(0, 3).map(id => el("i", { textContent: APPS[id].icon })), el("i", { className: "cuenta", textContent: dentro.length })), el("span", { textContent: g.nombre }));
+    b.oncontextmenu = e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [
+      ["✏ Cambiar nombre", () => { const n = prompt("Nuevo nombre:", g.nombre)?.trim(); if (n) { g.nombre = n; guardarGrupos(); } }],
+      ["🗑 Deshacer carpeta", () => { grupos = grupos.filter(x => x !== g); guardarGrupos(); }]]); };
+    return b;
+  });
+  const agrupadas = new Set(grupos.flatMap(g => g.apps));
+  rejilla.replaceChildren(...carpetas, ...ids.filter(id => !agrupadas.has(id)).map(iconoApp));
+}
+
+/* ========== TIENDA DE JUEGOS HTML5 (html5games.com) ========== */
+const H5 = "https://html5games.com/";
+const CATALOGO = `Om-Nom-Run/abe80572-560a-444d-baf7-2fa4a7b2c02f|Om Nom Run|Acción
+Garden-Bloom/3f504f07-d674-4a4d-a02e-89e7414d8f26|Garden Bloom|Puzle
+Bubble-Tower-3D/1385d98a-b5f2-4339-bce7-b99a8dd2e8b0|Bubble Tower 3D|Puzle
+Cannon-Balls-3D/3ffa11c2-61da-4974-892b-473582253371|Cannon Balls 3D|Acción
+Tower-Crash-3D/68a7c06e-ec27-4fa4-99a5-a5e9702ac4ef|Tower Crash 3D|Acción
+Element-Blocks/8c70b6c7-5792-4c40-b891-496eef2fb5ed|Element Blocks|Puzle
+Zoo-Boom/5e772ebe-9e0a-4cd3-adcf-bba662f35535|Zoo Boom|Puzle
+Moto-X3M-Pool-Party/b2102250-eb51-4704-9cab-ff296491cc68|Moto X3M Pool Party|Carreras
+Bubble-Woods/53159388-d515-45e5-b65a-56d21c595405|Bubble Woods|Puzle
+3D-Free-Kick/2ee096ab-4cd7-4f9a-baa9-f58a54413c47|3D Free Kick|Deportes
+8-Ball-Billiards-Classic/82038e98-d4e1-46dd-8de9-1460d1395eab|8 Ball Billiards Classic|Deportes
+Archery-World-Tour/ebcb987a-3fd0-4b4a-bae6-f456fff9cac3|Archery World Tour|Deportes
+Totemia-Cursed-Marbles/ca588700-4790-46f1-82a2-cef934fd368a|Totemia: Cursed Marbles|Puzle
+Table-Tennis-World-Tour/8c8e5fc6-7e38-47ab-96eb-150276e79ef8|Table Tennis World Tour|Deportes
+Solitaire-Klondike/5b597140-77c2-4f7c-9abf-4f149d6dcbac|Solitaire Klondike|Cartas y mesa
+Onet-Connect-Classic/d6173a60-1b41-4b34-b4c3-aa4c5fc9ce35|Onet Connect Classic|Puzle
+Mahjong-World-Tour/16e19dc4-d642-481f-890c-d33ea7c8efc4|Mahjong World Tour|Cartas y mesa
+Squishy-Dumpling-Sort/87b86935-3392-4178-a778-91dbbb19b9a2|Squishy Dumpling Sort|Puzle
+Sand-Flow-Color-Trucks/3e7469b3-07d3-42e8-809d-04a36346ecf4|Sand Flow: Color Trucks|Puzle
+Om-Nom-Connect-Christmas/2918f212-2eb2-44a4-9c59-cba33aec0e6b|Om Nom Connect Christmas|Puzle
+Cubros/c3de7d66-3f58-4017-83c5-af33d602edbf|Cubros|Puzle
+Cat-Sort-Bubble-Puzzle/f0cffbf6-0de5-4bd8-a734-341d96298757|Cat Sort Bubble Puzzle|Puzle
+Catdoku-Brain-Puzzle/ad617bee-e46f-41b9-b872-82e232fe603a|Catdoku: Brain Puzzle|Puzle
+Daily-Words/ae2718c1-d226-43e0-a1cb-0a594b48690d|Daily Words|Palabras
+Word-Run/73ea769a-f6b2-4b8c-af55-bfdb1c98ca62|Word Run|Palabras`.split("\n").map(l => { const [ruta, nombre, cat] = l.split("|"); return { id: "sitio_h5_" + ruta.split("/")[1], nombre, cat, url: H5 + "Game/" + ruta }; });
+const ICONOS_CAT = { "Acción": "💥", "Puzle": "🧩", "Carreras": "🏍️", "Deportes": "⚽", "Cartas y mesa": "🃏", "Palabras": "🔤" };
+function instalarJuego(j) {
+  if (sitios.some(s => s.id === j.id)) return;
+  const s = { id: j.id, nombre: j.nombre, url: j.url, icono: ICONOS_CAT[j.cat] || "🎮" };
+  sitios.push(s); store.set("sitios", sitios); registrarSitio(s);
+  escritorio.push(s.id); store.set("escritorio", escritorio);
+  let g = grupos.find(x => x.nombre === "🎮 Juegos");
+  if (!g) grupos.push(g = { nombre: "🎮 Juegos", apps: [] });
+  g.apps.push(s.id); store.set("grupos", grupos);
+  pintarIconos(); pintarLanzador(); aviso(j.nombre + " instalado");
+}
+APPS.tienda = { name: "Tienda", icon: "🛍️", w: 760, h: 520, init(body) {
+  const q = el("input", { className: "buscador", placeholder: "🔍 Buscar juegos" });
+  const cats = el("div", { className: "bar" }), zona = el("div", { className: "pad" });
+  let cat = "Todos", jugando = null;
+  function jugar(j) {
+    jugando = j;
+    const marco = marcoWeb(j.url);
+    body.replaceChildren(el("div", { className: "bar" }, boton("← Tienda", inicio), el("b", { className: "grow", textContent: j.nombre }), boton("⛶", () => marco.requestFullscreen?.()), boton("↗ Pestaña real", () => abrirFuera(j.url))), marco);
+  }
+  function pintar() {
+    const t = q.value.trim().toLowerCase();
+    $$("button", cats).forEach(b => b.classList.toggle("on", b.textContent === cat));
+    zona.replaceChildren(el("div", { className: "vitrina" }, ...CATALOGO.filter(j => (cat === "Todos" || j.cat === cat) && j.nombre.toLowerCase().includes(t)).map(j => {
+      const tengo = sitios.some(s => s.id === j.id);
+      return el("div", { className: "card juego" }, el("b", { textContent: ICONOS_CAT[j.cat] }), el("strong", { textContent: j.nombre }), el("small", { textContent: j.cat }),
+        el("div", { className: "fila" }, boton("▶ Jugar", () => jugar(j)), boton(tengo ? "Desinstalar" : "Instalar", () => { tengo ? eliminarSitio(j.id) : instalarJuego(j); pintar(); })));
+    })), el("p", { className: "muted", textContent: "Juegos de html5games.com (Famobi). Se cargan desde su web, con sus anuncios." }),
+      el("div", { className: "fila" }, boton("🌐 Ver todo html5games.com", () => jugar({ nombre: "html5games.com", url: H5 })),
+        boton("➕ Instalar otro juego por enlace", () => añadirSitio(H5))));
+  }
+  function inicio() {
+    cats.replaceChildren(...["Todos", ...Object.keys(ICONOS_CAT)].map(c => boton(c, () => { cat = c; pintar(); })));
+    body.replaceChildren(q, cats, zona); pintar();
+  }
+  q.oninput = pintar;
+  inicio();
+} };
+
+/* ========== APP INSTALABLE (PWA) ========== */
+let avisoInstalar = null;
+if (location.protocol.startsWith("http")) {
+  document.head.append(el("link", { rel: "manifest", href: "manifest.json" }), el("meta", { name: "theme-color", content: "#1d2230" }));
+  navigator.serviceWorker?.register("sw.js").catch(() => aviso("No se pudo activar el modo sin conexión"));
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); avisoInstalar = e; });
+}
+async function instalarApp() {
+  if (avisoInstalar) { avisoInstalar.prompt(); await avisoInstalar.userChoice; avisoInstalar = null; }
+  else aviso(location.protocol === "file:" ? "Para instalarlo, primero súbelo a una dirección https" : "Usa el menú de Chrome → Instalar (o ya está instalado)");
+}
+
+/* ========== ARRANQUE ========== */
+function iniciar() {
+  const h = new Date().getHours();
+  $("#saludo").textContent = `${h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"}, ${cfg.nombre} 👋`;
+  sitios.forEach(registrarSitio);
+  programas.forEach(registrarPrograma);
+  const porDefecto = visibles().filter(id => !APPS[id].oculta && !/^(sitio|prog)_/.test(id));
+  escritorio = store.get("escritorio", porDefecto);
+  fijados = store.get("fijados", ["navegador", "archivos", "terminal"]);
+  if (!store.get("v5", false)) { // añade los programas nuevos a quien ya usaba el sistema
+    ["google", "youtube", "nube", "sistema"].forEach(id => { if (!escritorio.includes(id)) escritorio.push(id); });
+    store.set("escritorio", escritorio); store.set("v5", true);
+  }
+  if (!store.get("v6", false)) {
+    ["wikipedia", "claude", "explorar"].forEach(id => { if (!escritorio.includes(id)) escritorio.push(id); });
+    store.set("escritorio", escritorio); store.set("v6", true);
+  }
+  if (!store.get("v9", false)) {
+    if (!escritorio.includes("tienda")) escritorio.push("tienda");
+    store.set("escritorio", escritorio); store.set("v9", true);
+  }
+  pintarIconos(); pintarBarra(); pintarLanzador();
+  $("#lente").onclick = () => abrir("camara");
+  const menu = $("#menu"), buscar = $("#buscar");
+  $("#startBtn").onclick = alternarMenu;
+  buscar.oninput = pintarLanzador;
+  buscar.onkeydown = e => { if (e.key === "Enter") ($("#rejilla button") || $("#extra button"))?.click(); };
+  document.addEventListener("keydown", atajos, true);
+  document.addEventListener("keyup", e => { if (e.key === "AltGraph") altGr = false; }, true);
+  addEventListener("blur", () => altGr = false);
+  $("#task").oncontextmenu = e => { if (e.target.closest("#tasks button,#mesas button")) return; e.preventDefault(); menuCtx(e.clientX, e.clientY, [["▭ Personalizar barra de tareas", () => abrir("ajustes", "barra")], ["📊 Administrador", () => abrir("sistema")], ["🖥 Mostrar escritorio", mostrarEscritorio]]); };
+  $("#reloj").oncontextmenu = e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [["🕒 Personalizar reloj", () => abrir("ajustes", "reloj")]]); };
+  $("#reloj").ondblclick = () => abrir("ajustes", "reloj");
+  $("#devBtn").onclick = () => abrir("ajustes", "dispositivos");
+  document.addEventListener("pointerdown", e => {
+    if (e.target.isConnected && !e.target.closest("#menu,#startBtn,#ctx")) menu.classList.remove("ver");
+    if (!e.target.closest("#ctx")) $("#ctx").style.display = "none";
+  });
+  $("#desk").addEventListener("contextmenu", e => {
+    if (e.target.id !== "desk" && e.target.id !== "icons") return;
+    e.preventDefault();
+    const x = e.clientX, y = e.clientY;
+    menuCtx(x, y, [["🧩 Agregar gadgets…", () => galeriaGadgets(x, y)], ["🎨 Personalizar", () => abrir("ajustes", "personalizacion")], ["📤 Subir archivos aquí", () => { const i = el("input", { type: "file", multiple: true }); i.onchange = () => addFiles(i.files, true); i.click(); }],
+      ["📄 Nuevo archivo de texto", () => { const n = prompt("Nombre del archivo:", "nuevo.txt")?.trim(); if (!n) return; if (!Object.hasOwn(fs, n)) fs[n] = ""; if (!textosInicio.includes(n)) alternarTexto(n); guardarFS(); abrir("notas", n); }],
+      ["📁 Subir carpeta aquí", () => elegirCarpeta(true)], ["🌐 Añadir sitio web…", () => añadirSitio()], ["🕹️ Instalar programa .html…", instalarPrograma], ["🖥 Nuevo escritorio", nuevaMesa],
+      ["↺ Restaurar iconos", () => { escritorio = visibles(); store.set("escritorio", escritorio); pintarIconos(); }]]);
+  });
+  const konami = "ArrowUp ArrowUp ArrowDown ArrowDown ArrowLeft ArrowRight ArrowLeft ArrowRight b a";
+  let flechas = [], letras = "";
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { menu.classList.remove("ver"); $("#ctx").style.display = "none"; $("#galeriaG")?.remove(); }
+    flechas = [...flechas, e.key.length === 1 ? e.key.toLowerCase() : e.key].slice(-10);
+    if (flechas.join(" ") === konami) fiesta();
+    if (e.target === document.body && e.key.length === 1) { letras = (letras + e.key.toLowerCase()).slice(-4); if (letras === "luks") desbloquear(); }
+  });
+  navigator.mediaDevices?.addEventListener("devicechange", () => aviso("🔌 Cambió un dispositivo de audio o vídeo"));
+  navigator.usb?.addEventListener("connect", e => aviso("USB conectado: " + (e.device.productName || "dispositivo")));
+  navigator.usb?.addEventListener("disconnect", e => aviso("USB desconectado: " + (e.device.productName || "dispositivo")));
+  aplicar();
+  gadgets.forEach(pintarGadget);
+  tick(); manecillas();
+  document.addEventListener("dragover", e => e.preventDefault());
+  document.addEventListener("drop", e => {
+    e.preventDefault();
+    if (e.target.closest?.("#desk") && !e.target.closest(".win") && e.dataTransfer.files.length) soltados(e.dataTransfer, true);
+  });
+  oyentes.add(pintarIconos);
+  restaurarSesion();
+  cargarArchivos();
+  navigator.storage?.persist?.().catch(() => {});
+  setInterval(guardarSesion, 2000);
+  addEventListener("pagehide", guardarSesion);
+  document.addEventListener("visibilitychange", () => document.hidden && guardarSesion());
+  setTimeout(() => { const b = $("#boot"); b.style.opacity = 0; setTimeout(() => b.remove(), 400); }, 3000);
+}
+iniciar();
+</script>
+</body>
+</html>
