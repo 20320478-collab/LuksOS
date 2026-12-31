@@ -124,6 +124,7 @@ body.fiesta #desk{animation:tono 3s linear infinite}
 .sin-iconos #icons .icon:not(.fijo){display:none}
 #mesas{display:flex;gap:3px;flex:none}
 #mesas button{width:26px;height:30px;padding:0}
+img.ic{width:1em!important;height:1em!important;object-fit:contain!important;vertical-align:-.15em;border-radius:22%}
 #toast{position:fixed;right:12px;bottom:58px;background:var(--bg);border:1px solid var(--acc);padding:10px 14px;border-radius:8px;z-index:9500;display:none;max-width:320px}
 
 .term{background:#0b0e14;color:#7dffa1;font-family:Consolas,monospace;padding:10px;flex:1;overflow:auto;white-space:pre-wrap;word-break:break-word}
@@ -463,7 +464,7 @@ function abrir(id, arg) {
   const min = el("button", { textContent: "—", title: "Minimizar" });
   const max = el("button", { textContent: "□", title: "Maximizar" });
   const x = el("button", { textContent: "✕", title: "Cerrar", className: "x" });
-  const tit = el("div", { className: "tit" }, el("span", { textContent: a.icon + " " + a.name }), min, max, x);
+  const tit = el("div", { className: "tit" }, el("span", {}, ic(id), " " + a.name), min, max, x);
   const body = el("div", { className: "body" });
   nodo.append(tit, body); desk.append(nodo);
   nodo.dataset.mesa = mesas.actual;
@@ -1327,6 +1328,10 @@ function opcionesApp(id) {
     [escritorio.includes(id) ? "🗑 Quitar de la pantalla de inicio" : "➕ Añadir a la pantalla de inicio", () => alternar(escritorio, "escritorio", id)]];
   o.push(["📁 Mover a carpeta del menú…", () => { const m = $("#ctx"), x = parseInt(m.style.left), y = parseInt(m.style.top); opcionesCarpetaMenu(x, y, id); }]);
   if (id.startsWith("sitio_")) o.push(["🗑 Eliminar este sitio web", () => eliminarSitio(id)]);
+  if (/^(sitio|prog)_/.test(id)) {
+    o.push(["🖼 Cambiar icono…", () => cambiarIcono(id)]);
+    if (iconosPropios[id]) o.push(["↺ Icono original", () => { delete iconosPropios[id]; store.set("iconosPropios", iconosPropios); repintarIconos(id); }]);
+  }
   if (id.startsWith("prog_")) o.push(["🗑 Desinstalar programa", () => desinstalar(id)]);
   if (abiertas[id]) o.push(...opcionesMover(id), ["✕ Cerrar ventana", () => abiertas[id].cerrar()]);
   return o;
@@ -1339,7 +1344,7 @@ function botonApp(id, hijos, clase) {
 }
 function pintarIconos() {
   $("#icons").replaceChildren(...escritorio.filter(id => visibles().includes(id)).map(id => {
-    const b = botonApp(id, [el("b", { textContent: APPS[id].icon }), APPS[id].name], "icon");
+    const b = botonApp(id, [el("b", {}, ic(id)), APPS[id].name], "icon");
     b.onclick = () => abrir(id);
     return b;
   }));
@@ -1366,7 +1371,7 @@ function pintarBarra() {
   $("#tasks").replaceChildren(...ids.map(id => {
     const w = abiertas[id];
     const activa = w && !w.nodo.classList.contains("fuera") && w.nodo.classList.contains("activa") && !w.nodo.classList.contains("min");
-    const b = botonApp(id, [APPS[id].icon], (w ? "abierta " : "") + (activa ? "on" : ""));
+    const b = botonApp(id, [ic(id)], (w ? "abierta " : "") + (activa ? "on" : ""));
     b.onclick = () => { if (activa) { w.nodo.classList.add("min"); pintarBarra(); } else abrir(id); };
     return b;
   }));
@@ -1610,7 +1615,7 @@ APPS.youtube = { name: "YouTube", icon: "▶️", w: 820, h: 540, init(body) {
 } };
 
 let sitios = store.get("sitios", []);
-const registrarSitio = s => APPS[s.id] = appWeb(s.nombre, s.icono || "🌐", s.url);
+const registrarSitio = s => { APPS[s.id] = appWeb(s.nombre, s.icono || "🌐", s.url); APPS[s.id].img = s.favicon; };
 function añadirSitio(urlInicial = "", nombreInicial = "") {
   let url = prompt("Dirección del sitio web:", urlInicial || "https://")?.trim();
   if (!url || url === "https://") return;
@@ -1619,6 +1624,7 @@ function añadirSitio(urlInicial = "", nombreInicial = "") {
   const nombre = prompt("Nombre del acceso:", nombreInicial || host)?.trim();
   if (!nombre) return;
   const s = { id: "sitio_" + nuevoId(), nombre, url };
+  s.favicon = faviconDeSitio(url);
   sitios.push(s); store.set("sitios", sitios); registrarSitio(s);
   escritorio.push(s.id); store.set("escritorio", escritorio);
   pintarIconos(); pintarLanzador(); aviso(nombre + " añadido a la pantalla de inicio");
@@ -2259,7 +2265,7 @@ APPS.explorar = { name: "Explorar", icon: "🧭", w: 720, h: 500, init(body, nod
 /* ========== PROGRAMAS .HTML DEL USUARIO ========== */
 let programas = store.get("programas", []);
 function registrarPrograma(p) {
-  APPS[p.id] = { name: p.nombre, icon: "🕹️", w: 800, h: 560, init(body) {
+  APPS[p.id] = { name: p.nombre, img: p.favicon, icon: "🕹️", w: 800, h: 560, init(body) {
     const zona = el("div", { className: "body" }, "Cargando…");
     let url = null, vivo = true, marco = null, cargar = null;
     body.append(el("div", { className: "bar" }, boton("⟳ Reiniciar", () => cargar?.()), boton("⛶ Pantalla completa", () => marco?.requestFullscreen?.()), el("span", { className: "muted", textContent: p.confianza ? "Puede guardar datos" : "Aislado: no guarda datos" })), zona);
@@ -2280,6 +2286,7 @@ function registrarPrograma(p) {
   } };
 }
 function instalarPrograma() {
+  // el icono se busca dentro del propio archivo
   const i = el("input", { type: "file", accept: ".html,.htm" });
   i.onchange = async () => {
     const f = i.files[0]; if (!f) return;
@@ -2288,6 +2295,7 @@ function instalarPrograma() {
     const confianza = confirm("¿Confías en este archivo?\n\nAceptar: podrá guardar partidas y datos, pero también podría leer y cambiar TODO lo guardado en [Luks]OS.\n\nCancelar: se ejecuta aislado y no podrá guardar.");
     const p = { id: "prog_" + nuevoId(), nombre, confianza };
     try { await bd("kv", "readwrite", t => t.put(new Blob([f], { type: "text/html" }), p.id)); } catch { return aviso("No hay espacio para guardar este programa"); }
+    p.favicon = await iconoDeHTML(f);
     programas.push(p); store.set("programas", programas); registrarPrograma(p);
     escritorio.push(p.id); store.set("escritorio", escritorio);
     pintarIconos(); pintarLanzador(); aviso(nombre + " instalado");
@@ -2332,7 +2340,7 @@ const hace = t => Date.now() - t < 300000 ? "recién" : new Date(t).toDateString
 
 /* ========== MENÚ DE APPS (estilo ChromeOS) ========== */
 function iconoApp(id) {
-  const b = botonApp(id, [el("b", { textContent: APPS[id].icon }), el("span", { textContent: APPS[id].name })]);
+  const b = botonApp(id, [el("b", {}, ic(id)), el("span", { textContent: APPS[id].name })]);
   b.onclick = () => abrir(id);
   return b;
 }
@@ -2342,7 +2350,7 @@ function datosReciente(r) {
     return f && { nombre: f.name, icono: { imagen: "🖼️", video: "🎬", audio: "🎵", pdf: "📕" }[tipoDe(f)] || "📄", ir: () => abrir("archivos", f.id) };
   }
   if (r.tipo === "nota") return Object.hasOwn(fs, r.id) && { nombre: r.id, icono: "📝", ir: () => abrir("notas", r.id) };
-  return visibles().includes(r.id) && { nombre: APPS[r.id].name, icono: APPS[r.id].icon, ir: () => abrir(r.id) };
+  return visibles().includes(r.id) && { nombre: APPS[r.id].name, icono: ic(r.id), ir: () => abrir(r.id) };
 }
 function pintarLanzador() {
   const texto = $("#buscar").value.trim(), f = texto.toLowerCase(), ids = visibles();
@@ -2366,7 +2374,7 @@ function pintarLanzador() {
   const lista = [...recientes.filter(r => r.tipo !== "app"), ...recientes.filter(r => r.tipo === "app")].map(r => ({ r, d: datosReciente(r) })).filter(x => x.d).slice(0, 4);
   const plegado = store.get("plegado", false);
   sesion.replaceChildren(...(lista.length ? [el("button", { className: "titulo", onclick: () => { store.set("plegado", !plegado); pintarLanzador(); } }, el("span", { textContent: "Continuar la sesión desde donde la dejaste" }), el("span", { textContent: plegado ? "⌄" : "⌃" })),
-    ...(plegado ? [] : [el("div", { className: "dosColumnas" }, ...lista.map(({ r, d }) => el("button", { onclick: () => { $("#menu").classList.remove("ver"); d.ir(); } }, el("i", { textContent: d.icono }), el("span", {}, el("strong", { textContent: d.nombre }), el("small", { textContent: "Lo abriste · " + hace(r.cuando) })))))])] : []));
+    ...(plegado ? [] : [el("div", { className: "dosColumnas" }, ...lista.map(({ r, d }) => el("button", { onclick: () => { $("#menu").classList.remove("ver"); d.ir(); } }, el("i", {}, d.icono), el("span", {}, el("strong", { textContent: d.nombre }), el("small", { textContent: "Lo abriste · " + hace(r.cuando) })))))])] : []));
   const usos = store.get("usos", {});
   const base = ["archivos", "navegador", "claude", "youtube", "tienda"];
   destacadas.replaceChildren(...[...base].concat(ids).filter((id, i, a) => ids.includes(id) && a.indexOf(id) === i).sort((a, b) => (usos[b] || 0) - (usos[a] || 0)).slice(0, 5).map(iconoApp));
@@ -2377,7 +2385,7 @@ function pintarLanzador() {
   }
   const carpetas = grupos.map(g => ({ g, dentro: g.apps.filter(id => ids.includes(id)) })).filter(x => x.dentro.length).map(({ g, dentro }) => {
     const b = el("button", { title: g.nombre, onclick: () => { carpetaAbierta = g.nombre; pintarLanzador(); } },
-      el("b", { className: "grupo" }, ...dentro.slice(0, 3).map(id => el("i", { textContent: APPS[id].icon })), el("i", { className: "cuenta", textContent: dentro.length })), el("span", { textContent: g.nombre }));
+      el("b", { className: "grupo" }, ...dentro.slice(0, 3).map(id => el("i", {}, ic(id))), el("i", { className: "cuenta", textContent: dentro.length })), el("span", { textContent: g.nombre }));
     b.oncontextmenu = e => { e.preventDefault(); menuCtx(e.clientX, e.clientY, [
       ["✏ Cambiar nombre", () => { const n = prompt("Nuevo nombre:", g.nombre)?.trim(); if (n) { g.nombre = n; guardarGrupos(); } }],
       ["🗑 Deshacer carpeta", () => { grupos = grupos.filter(x => x !== g); guardarGrupos(); }]]); };
@@ -2453,6 +2461,61 @@ APPS.tienda = { name: "Tienda", icon: "🛍️", w: 760, h: 520, init(body) {
   inicio();
 } };
 
+/* ========== ICONOS DE SITIOS Y PROGRAMAS ========== */
+let iconosPropios = store.get("iconosPropios", {});
+/* Imagen propia > icono detectado > emoji */
+function ic(id) {
+  const a = APPS[id], src = iconosPropios[id] || a.img;
+  if (!src) return a.icon;
+  const img = el("img", { src, className: "ic", alt: "", draggable: false });
+  img.onerror = () => img.replaceWith(a.icon);
+  return img;
+}
+function faviconDeSitio(url) {
+  try { return "https://www.google.com/s2/favicons?sz=128&domain=" + encodeURIComponent(new URL(url).hostname); } catch { return ""; }
+}
+async function reducirImagen(blob) {
+  const u = URL.createObjectURL(blob), im = new Image();
+  try {
+    im.src = u; await im.decode();
+    const c = el("canvas", { width: 96, height: 96 });
+    const an = im.naturalWidth || 96, al = im.naturalHeight || 96, k = Math.min(96 / an, 96 / al);
+    c.getContext("2d").drawImage(im, (96 - an * k) / 2, (96 - al * k) / 2, an * k, al * k);
+    return c.toDataURL("image/png");
+  } finally { URL.revokeObjectURL(u); }
+}
+async function iconoDeHTML(archivo) {
+  try {
+    const doc = new DOMParser().parseFromString(await archivo.slice(0, 3000000).text(), "text/html");
+    const href = doc.querySelector('link[rel~="icon" i], link[rel="apple-touch-icon" i]')?.getAttribute("href") || "";
+    if (href.startsWith("data:image/")) return await reducirImagen(await (await fetch(href)).blob());
+    return /^https:\/\//i.test(href) ? href : "";
+  } catch { return ""; }
+}
+/* Para lo que ya estaba instalado antes de tener iconos */
+async function completarIconos() {
+  for (const s of sitios.filter(x => x.favicon === undefined && !x.icono)) { s.favicon = faviconDeSitio(s.url); APPS[s.id].img = s.favicon; store.set("sitios", sitios); repintarIconos(s.id); }
+  for (const p of programas.filter(x => x.favicon === undefined)) {
+    const blob = await bd("kv", "readonly", t => t.get(p.id)).catch(() => null);
+    if (!blob) continue;
+    p.favicon = await iconoDeHTML(blob); APPS[p.id].img = p.favicon; store.set("programas", programas); repintarIconos(p.id);
+  }
+}
+function repintarIconos(id) {
+  pintarIconos(); pintarBarra(); pintarLanzador();
+  if (abiertas[id]) $(".tit span", abiertas[id].nodo).replaceChildren(ic(id), " " + APPS[id].name);
+}
+function cambiarIcono(id) {
+  const i = el("input", { type: "file", accept: "image/*" });
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return;
+    try { iconosPropios[id] = await reducirImagen(f); } catch { return aviso("No se pudo leer esa imagen"); }
+    if (!store.set("iconosPropios", iconosPropios)) return aviso("No hay espacio para guardar el icono");
+    repintarIconos(id); aviso("Icono cambiado");
+  };
+  i.click();
+}
+
 /* ========== APP INSTALABLE (PWA) ========== */
 let avisoInstalar = null;
 if (location.protocol.startsWith("http")) {
@@ -2471,6 +2534,8 @@ function iniciar() {
   $("#saludo").textContent = `${h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"}, ${cfg.nombre} 👋`;
   sitios.forEach(registrarSitio);
   programas.forEach(registrarPrograma);
+  programas.forEach(p => APPS[p.id].img = p.favicon);
+  completarIconos();
   const porDefecto = visibles().filter(id => !APPS[id].oculta && !/^(sitio|prog)_/.test(id));
   escritorio = store.get("escritorio", porDefecto);
   fijados = store.get("fijados", ["navegador", "archivos", "terminal"]);
